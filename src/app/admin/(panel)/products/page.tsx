@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Plus } from "lucide-react";
-import { Card, Empty, PageHeader, Table, Tabs, adminBtnPrimary } from "@/components/admin/ui";
+import { Card, Empty, PageHeader, Pager, Table, Tabs, adminBtnPrimary } from "@/components/admin/ui";
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { listProductRows } from "@/lib/repo/products";
@@ -11,6 +11,10 @@ import { findCategory } from "@/lib/data/categories";
 import { readCategories } from "@/lib/repo/categories";
 import { formatMoney } from "@/lib/format";
 import { formatDateTime } from "@/lib/time";
+import { normalise } from "@/lib/data/catalogue";
+
+/** Products per page: the list shows a page at a time (all ~400 at once made a 2.4 MB page with 370 thumbnails). */
+const PAGE_SIZE = 50;
 
 export const instant = false;
 export const metadata: Metadata = { title: "Products" };
@@ -19,8 +23,28 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   await connection();
   const sp = await searchParams;
   const view = sp.view === "archived" ? "archived" : "live";
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const [all, categories] = await Promise.all([listProductRows({ includeArchived: true, visibility: "all" }), readCategories()]);
-  const rows = all.filter((r) => (view === "archived" ? r.archived : !r.archived));
+  const terms = normalise(q).split(/\s+/).filter(Boolean);
+  const matches = all.filter((r) => {
+    if (view === "archived" ? !r.archived : r.archived) return false;
+    if (!terms.length) return true;
+    const p = r.product;
+    const hay = normalise(`${p.name} ${p.slug} ${findCategory(categories, p.category)?.name ?? p.category} ${p.private ? "private" : ""}`);
+    return terms.every((t) => hay.includes(t));
+  });
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const rows = matches.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const href = (n: number) => {
+    const u = new URLSearchParams();
+    if (view === "archived") u.set("view", "archived");
+    if (q) u.set("q", q);
+    if (n > 1) u.set("page", String(n));
+    const s = u.toString();
+    return s ? `/admin/products?${s}` : "/admin/products";
+  };
 
   return (
     <>
@@ -36,8 +60,13 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
           { key: "archived", label: "Hidden", count: all.filter((r) => r.archived).length, href: "/admin/products?view=archived" },
         ]}
       />
+      <form action="/admin/products" className="mb-4 flex max-w-md gap-2" role="search">
+        {view === "archived" && <input type="hidden" name="view" value="archived" />}
+        <input type="search" name="q" defaultValue={q} placeholder="Search products by name or category" aria-label="Search products" className="h-10 flex-1 border border-line bg-white px-3 text-sm outline-none focus:border-ink" />
+        <button type="submit" className="h-10 border border-line bg-white px-4 text-[0.68rem] font-semibold uppercase tracking-[0.16em] hover:border-ink">Search</button>
+      </form>
       <Card pad={false}>
-        <Table head={["", "Product", "Category", "Purity", "Price", "Availability", "Updated", ""]} empty={!rows.length && <Empty>{view === "archived" ? "No hidden products." : "No products yet — add your first one."}</Empty>}>
+        <Table head={["", "Product", "Category", "Purity", "Price", "Availability", "Updated", ""]} empty={!rows.length && <Empty>{q ? `No products match “${q}”.` : view === "archived" ? "No hidden products." : "No products yet — add your first one."}</Empty>}>
           {rows.map(({ product: p, archived, updatedAt }) => (
             <tr key={p.id} className="hover:bg-linen/60">
               <td className="w-16 px-4 py-2.5">
@@ -62,6 +91,14 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
             </tr>
           ))}
         </Table>
+        <Pager
+          page={current}
+          hasMore={current < pages}
+          href={href}
+          prevLabel="← Previous"
+          nextLabel="Next →"
+          note={`${(current - 1) * PAGE_SIZE + 1}–${(current - 1) * PAGE_SIZE + rows.length} of ${matches.length}${q ? ` matching “${q}”` : ""} · page ${current} of ${pages}`}
+        />
       </Card>
     </>
   );
