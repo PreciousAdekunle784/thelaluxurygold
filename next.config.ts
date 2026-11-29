@@ -27,8 +27,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/returns", destination: "/", permanent: true }];
   },
   images: {
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 2678400, // 31 days for optimised images
+    // Sizes are made by the site's own /img route (src/app/img/route.ts), not Vercel's metered Image Optimization,
+    // whose monthly allowance ran out and left photos blank.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
   },
   experimental: {
     // Admin image uploads go through a Server Action (images are resized server-side).

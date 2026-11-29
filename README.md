@@ -98,6 +98,14 @@ types is never replaced unless they choose a suggestion instead, and a product c
   that answered last is asked first. Further models come from Google's list of models available to the key. This
   is remembered in the database, so it holds across server instances.
 
+### Images
+
+Photos are resized by the site itself: `next/image` uses a custom loader (`src/lib/image-loader.ts`) that points to
+`/img?src=…&w=…` (`src/app/img/route.ts`, sharp, WebP). Each size is made once and then served from the CDN cache, so
+there is no monthly transformation allowance to run out. (Vercel's Image Optimization is metered; when its free
+allowance was used up, photos stopped loading with a 402 error.) Only the site's own images, at the widths next/image
+requests, are accepted.
+
 ### Watermark
 
 Every product image on the website carries the brand name, **LA LUXURY GOLD**, set in the wordmark's own lettering
