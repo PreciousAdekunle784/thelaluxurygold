@@ -219,8 +219,9 @@ export function ProductForm({ initial, archived = false, library, categories }: 
                 </select>
               </Field>
               <Field label="Gold purity" error={errors.purity}>
-                <select className="field-boxed" value={p.purity} onChange={(e) => set("purity", e.target.value as Product["purity"])}>
-                  {purities.map((x) => <option key={x}>{x}</option>)}
+                <select className="field-boxed" value={p.purity ?? ""} onChange={(e) => set("purity", (e.target.value || null) as Product["purity"])}>
+                  {purities.map((x) => <option key={x} value={x}>{x}</option>)}
+                  <option value="">None (not shown)</option>
                 </select>
               </Field>
               <Field label="Price (USD)" error={errors.price} hint="Leave empty to show “Price on request”.">

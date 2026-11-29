@@ -32,7 +32,8 @@ export interface Product {
   name: string;
   category: CategorySlug;
   collections: string[];
-  purity: Purity;
+  /** Gold purity; `null` when none applies or it isn't stated (e.g. watches) — then no purity is shown. */
+  purity: Purity | null;
   /** Weight in grams, where known. */
   weightGrams?: number;
   /** Price in US dollars. `null` means price on request. */

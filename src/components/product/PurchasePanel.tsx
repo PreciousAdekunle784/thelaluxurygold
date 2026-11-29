@@ -47,8 +47,8 @@ export function PurchasePanel({ product }: { product: Product }) {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className="eyebrow text-champagne">{product.purity} gold</span>
-        {product.isNew && <span className="eyebrow text-stone">· New</span>}
+        {product.purity && <span className="eyebrow text-champagne">{product.purity} gold</span>}
+        {product.isNew && <span className="eyebrow text-stone">{product.purity ? "· " : ""}New</span>}
       </div>
       <h1 className="display mt-4 text-[2.6rem] leading-[0.98] md:text-[3.4rem]">{product.name}</h1>
       <p className="mt-4 text-[0.98rem] leading-relaxed text-stone">{product.tagline}</p>
@@ -60,7 +60,7 @@ export function PurchasePanel({ product }: { product: Product }) {
       <dl className="mt-8 grid grid-cols-3 border-y border-line text-center">
         <div className="py-4">
           <dt className="eyebrow text-stone">Purity</dt>
-          <dd className="mt-1.5 font-display text-xl">{product.purity}</dd>
+          <dd className="mt-1.5 font-display text-xl">{product.purity ?? "—"}</dd>
         </div>
         <div className="border-x border-line py-4">
           <dt className="eyebrow text-stone">Weight</dt>
@@ -149,9 +149,11 @@ export function PurchasePanel({ product }: { product: Product }) {
         <li className="flex items-center gap-3">
           <Truck size={17} strokeWidth={1.1} className="text-champagne" /> Delivered from Dubai, within the UAE & worldwide
         </li>
-        <li className="flex items-center gap-3">
-          <ShieldCheck size={17} strokeWidth={1.1} className="text-champagne" /> Gold purity stated for every piece
-        </li>
+        {product.purity && (
+          <li className="flex items-center gap-3">
+            <ShieldCheck size={17} strokeWidth={1.1} className="text-champagne" /> Gold purity stated for every piece
+          </li>
+        )}
         <li className="flex items-center gap-3">
           <MessageCircle size={17} strokeWidth={1.1} className="text-champagne" /> Questions about a piece? Ask us before ordering
         </li>

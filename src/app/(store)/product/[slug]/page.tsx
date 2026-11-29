@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   if (!p) return { title: "Product not found" };
   const img = media(p.images[0].media);
   return {
-    title: `${p.name} — ${p.purity} Gold`,
+    title: p.purity ? `${p.name} — ${p.purity} Gold` : p.name,
     description: `${p.tagline} ${p.description[0]}`.slice(0, 158),
     alternates: { canonical: `/product/${p.slug}` },
     openGraph: { type: "website", title: p.name, description: p.tagline, images: [{ url: img.src, width: img.width, height: img.height, alt: p.images[0].alt }] },

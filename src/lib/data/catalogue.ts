@@ -69,7 +69,7 @@ export function searchScore(p: Product, q: string): number {
   const hay = {
     name: normalise(p.name),
     cat: normalise(`${p.category} ${p.category.replace(/s$/, "")}`),
-    meta: normalise(`${p.purity} ${p.tagline} ${p.collections.join(" ")} ${p.weightGrams ?? ""}g`),
+    meta: normalise(`${p.purity ?? ""} ${p.tagline} ${p.collections.join(" ")} ${p.weightGrams ?? ""}g`),
   };
   let score = 0;
   for (const t of terms) {
@@ -85,7 +85,7 @@ export function queryProducts(query: ProductQuery, source: Product[]): Product[]
   let list = source.filter((p) => {
     if (query.categories?.length && !query.categories.includes(p.category)) return false;
     if (query.collections?.length && !p.collections.some((c) => query.collections!.includes(c))) return false;
-    if (query.purities?.length && !query.purities.includes(p.purity)) return false;
+    if (query.purities?.length && (!p.purity || !query.purities.includes(p.purity))) return false;
     if (query.inStockOnly && !inStock.includes(p.availability)) return false;
     if (query.newOnly && !p.isNew) return false;
     if (query.sizes?.length && !(p.variants ?? []).some((v) => v.options.some((o) => o.available !== false && query.sizes!.includes(o.value)))) return false;

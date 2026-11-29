@@ -54,7 +54,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 </span>
               </td>
               <td className="px-4 py-2.5">{findCategory(categories, p.category)?.name ?? p.category}</td>
-              <td className="px-4 py-2.5">{p.purity}</td>
+              <td className="px-4 py-2.5">{p.purity ?? "—"}</td>
               <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{p.price == null ? "On request" : formatMoney(p.price)}</td>
               <td className="whitespace-nowrap px-4 py-2.5">{availabilityLabel[p.availability]}</td>
               <td className="whitespace-nowrap px-4 py-2.5 text-xs text-stone">{formatDateTime(updatedAt)}</td>

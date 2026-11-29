@@ -124,10 +124,10 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
           <h3 className="font-display text-[1.15rem] leading-tight md:text-[1.35rem]">{product.name}</h3>
         </div>
         <p className="flex flex-wrap items-center gap-x-2 text-[0.72rem] uppercase tracking-[0.16em] text-stone">
-          <span>{product.purity} gold</span>
+          {product.purity && <span>{product.purity} gold</span>}
           {product.weightGrams != null && (
             <>
-              <span className="h-[3px] w-[3px] rounded-full bg-champagne" aria-hidden />
+              {product.purity && <span className="h-[3px] w-[3px] rounded-full bg-champagne" aria-hidden />}
               <span>{product.weightGrams} g</span>
             </>
           )}

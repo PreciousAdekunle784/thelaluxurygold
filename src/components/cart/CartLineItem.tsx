@@ -22,8 +22,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: ResolvedLine; 
               {p.name}
             </Link>
             <p className="mt-1 text-[0.7rem] uppercase tracking-[0.16em] text-stone">
-              {p.purity}
-              {p.weightGrams ? ` · ${p.weightGrams} g` : ""}
+              {[p.purity, p.weightGrams ? `${p.weightGrams} g` : null].filter(Boolean).join(" · ")}
               {line.variant ? ` · ${line.variant.name}: ${line.variant.value}` : ""}
             </p>
           </div>

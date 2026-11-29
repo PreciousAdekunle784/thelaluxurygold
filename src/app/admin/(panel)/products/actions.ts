@@ -42,7 +42,8 @@ export async function saveProductAction(input: Product): Promise<SaveResult> {
   if (!name) f.name = "Name is required.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) f.slug = "Use lowercase letters, numbers and hyphens only.";
   if (!(await readCategories()).some((c) => c.slug === input.category)) f.category = "Choose a category.";
-  if (!purities.includes(input.purity)) f.purity = "Choose a gold purity.";
+  const purity = input.purity ? input.purity : null; // "None": no purity is shown for the piece
+  if (purity !== null && !purities.includes(purity)) f.purity = "Choose a gold purity, or None.";
   if (!availability.includes(input.availability)) f.availability = "Choose availability.";
   const price = input.price == null || (input.price as unknown) === "" ? null : Math.round(Number(input.price));
   if (price != null && (!Number.isFinite(price) || price < 0)) f.price = "Enter a valid price, or leave empty for price on request.";
@@ -73,7 +74,7 @@ export async function saveProductAction(input: Product): Promise<SaveResult> {
     name,
     category: input.category,
     collections: (input.collections ?? []).filter((c) => collections.some((x) => x.slug === c)),
-    purity: input.purity,
+    purity,
     weightGrams: weight,
     price: price,
     availability: input.availability,

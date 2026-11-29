@@ -40,7 +40,7 @@ export function productJsonLd(p: Product) {
     image: p.images.map((i) => `${store.url}${media(i.media).src}`),
     brand: { "@type": "Brand", name: store.name },
     category: p.category,
-    material: `${p.purity} gold`,
+    ...(p.purity ? { material: `${p.purity} gold` } : {}),
     ...(p.weightGrams ? { weight: { "@type": "QuantitativeValue", value: p.weightGrams, unitCode: "GRM" } } : {}),
     ...(p.price != null
       ? {

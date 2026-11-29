@@ -322,8 +322,7 @@ export function CheckoutView({ paystack = false }: { paystack?: boolean }) {
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-[1.05rem] leading-tight">{l.product.name}</p>
                   <p className="mt-1 text-[0.68rem] uppercase tracking-[0.14em] text-stone">
-                    {l.product.purity}
-                    {l.variant ? ` · ${l.variant.value}` : ""}
+                    {[l.product.purity, l.variant?.value].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <Price amount={l.lineTotal} className="shrink-0 text-sm" />

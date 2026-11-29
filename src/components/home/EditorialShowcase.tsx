@@ -42,7 +42,7 @@ function Piece({ product, aspect, sizes, className, tone = "light", index }: { p
           <div>
             <h3 className="font-display text-[1.45rem] leading-[1.05] md:text-[1.8rem]">{product.name}</h3>
             <p className="mt-1.5 text-[0.72rem] uppercase tracking-[0.18em] text-stone">
-              {product.purity} · <Price amount={product.price} className="normal-case tracking-normal text-ink" />
+              {product.purity && `${product.purity} · `}<Price amount={product.price} className="normal-case tracking-normal text-ink" />
             </p>
           </div>
           <span className="shrink-0 border-b border-current pb-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.22em] transition-colors group-hover:text-champagne">View product</span>
