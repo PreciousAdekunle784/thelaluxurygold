@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { Plus } from "lucide-react";
 import { Card, Empty, PageHeader, Pager, Table, Tabs, adminBtnPrimary } from "@/components/admin/ui";
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
-import { MediaImage } from "@/components/ui/MediaImage";
+import Image from "next/image";
+import { media } from "@/lib/data/media";
 import { listProductRows } from "@/lib/repo/products";
 import { stockLabel } from "@/lib/data/catalogue";
 import { findCategory } from "@/lib/data/categories";
@@ -71,7 +72,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
             <tr key={p.id} className="hover:bg-linen/60">
               <td className="w-16 px-4 py-2.5">
                 <Link href={`/admin/products/${p.id}`} className="relative block h-16 w-12 overflow-hidden bg-sand">
-                  {p.images[0] && <MediaImage mediaKey={p.images[0].media} alt="" sizes="48px" className="object-cover" />}
+                  {/* fixed-size thumbnail: 1x/2x sources only (a responsive image listed 16 sizes per row) */}
+                  {p.images[0] && <Image src={media(p.images[0].media).src} alt="" width={48} height={64} className="h-16 w-12 object-cover" />}
                 </Link>
               </td>
               <td className="px-4 py-2.5">
