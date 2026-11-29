@@ -1,4 +1,5 @@
-import { categories, collections } from "@/lib/data/categories";
+import { categoryHref, collections } from "@/lib/data/categories";
+import type { Category } from "@/lib/data/types";
 
 export const mainNav: { label: string; href: string; menu?: "shop" | "collections" }[] = [
   { label: "Shop", href: "/shop", menu: "shop" },
@@ -9,8 +10,12 @@ export const mainNav: { label: string; href: string; menu?: "shop" | "collection
   { label: "Our Story", href: "/about" },
 ];
 
+/** Menu links for the store's categories (managed in Admin → Categories), plus "Shop all". */
+export function categoryLinks(list: Category[]) {
+  return [...list.map((c) => ({ label: c.name, href: categoryHref(c.slug) })), { label: "Shop all", href: "/shop" }];
+}
+
 export const shopMenu = {
-  categories: [...categories.map((c) => ({ label: c.name, href: c.slug === "gold-bars" ? "/gold-bars" : `/collections/${c.slug}` })), { label: "Shop all", href: "/shop" }],
   purity: ["18K", "21K", "22K", "24K"].map((p) => ({ label: `${p} gold`, href: `/shop?purity=${p}` })),
   discover: [
     { label: "New arrivals", href: "/new-arrivals" },
@@ -24,15 +29,6 @@ export const shopMenu = {
 export const collectionsMenu = collections.map((c) => ({ label: c.name, href: `/collections/${c.slug}`, intro: c.intro, media: c.media }));
 
 export const footerNav = {
-  shop: [
-    { label: "Rings", href: "/collections/rings" },
-    { label: "Necklaces", href: "/collections/necklaces" },
-    { label: "Bracelets", href: "/collections/bracelets" },
-    { label: "Earrings", href: "/collections/earrings" },
-    { label: "Jewellery Sets", href: "/collections/sets" },
-    { label: "Gold Bars", href: "/gold-bars" },
-    { label: "Shop all", href: "/shop" },
-  ],
   service: [
     { label: "Contact us", href: "/contact" },
     { label: "Shipping & delivery", href: "/shipping" },

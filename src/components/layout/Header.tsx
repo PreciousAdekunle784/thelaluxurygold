@@ -10,7 +10,8 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { useCart } from "@/lib/state/cart";
 import { useWishlist } from "@/lib/state/wishlist";
 import { useEscape, useScrolled } from "@/lib/hooks/ui";
-import { collectionsMenu, mainNav, shopMenu } from "@/lib/navigation";
+import { categoryLinks, collectionsMenu, mainNav, shopMenu } from "@/lib/navigation";
+import { useCatalogue } from "@/lib/state/catalogue";
 import { cx } from "@/lib/format";
 import { SearchOverlay } from "./SearchOverlay";
 import { MobileMenu } from "./MobileMenu";
@@ -202,9 +203,10 @@ function MegaTile({ href, media, title, caption }: { href: string; media: string
 }
 
 function ShopMega() {
+  const { categories } = useCatalogue();
   return (
     <div className="container-luxe grid grid-cols-[1fr_1fr_1fr_1.25fr_1.25fr] gap-12 py-12">
-      <MegaColumn title="Categories" links={shopMenu.categories} />
+      <MegaColumn title="Categories" links={categoryLinks(categories)} />
       <MegaColumn title="By gold purity" links={shopMenu.purity} />
       <MegaColumn title="Discover" links={shopMenu.discover} />
       <MegaTile href="/new-arrivals" media="products/soleil-halo-set-2" title="New arrivals" caption="Soleil & Halo · 22K" />

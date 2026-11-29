@@ -1,4 +1,5 @@
-export type CategorySlug = "rings" | "necklaces" | "bracelets" | "earrings" | "sets" | "gold-bars";
+/** A category's web address (e.g. "rings"). Categories are managed in Admin → Categories, so any slug is possible. */
+export type CategorySlug = string;
 export type Purity = "18K" | "21K" | "22K" | "24K";
 export type Availability = "in_stock" | "low_stock" | "made_to_order" | "out_of_stock";
 
@@ -59,7 +60,8 @@ export interface Category {
   name: string;
   singular: string;
   intro: string;
-  media: string;
+  /** Cover photo (media key). Categories added in the admin have none: the first piece's photo is used. */
+  media?: string;
 }
 
 export interface Collection {

@@ -141,8 +141,8 @@ npm run media -- --import ./photos  # or convert a folder of JPG/PNG to WebP fir
 ### Navigation & listings
 
 Shop (mega menu) · New Arrivals (`/new-arrivals`, pieces flagged "new") · Collections (mega menu) · Fine Jewellery
-(`/fine-jewellery`, every category except bars) · Gold Bars · Our Story. Categories are rings, necklaces, bracelets,
-earrings, **jewellery sets** and gold bars. Listings filter by category, purity, **size** (ring size, chain length
+(`/fine-jewellery`, every category except bars) · Gold Bars · Our Story. Categories are managed in **Admin → Categories**
+(the store starts with rings, necklaces, bracelets, earrings, jewellery sets and gold bars). Listings filter by category, purity, **size** (ring size, chain length
 and bracelet size from the catalogue), price and availability. They sort five ways and load 12 pieces at a time,
 loading more as you scroll. Product pages have a zoomable full-screen gallery (click or tap to magnify 2.4×), a
 sticky purchase panel on desktop and a buy bar on phones.
@@ -184,6 +184,7 @@ A private dashboard for running the store. Sign in at **`/admin`** with the pass
 | **Orders** | Every order with status tabs, search and CSV export. On the order page you see the items, totals, buyer contact (email, call, WhatsApp), delivery address and notes, and you can update the status with a note. |
 | **Buyers** | Everyone who has ordered, with order count, total ordered, total paid and last order. CSV export. |
 | **Products** | Create, edit, hide/show and delete products. You can edit the name, web address, category, purity, weight, price (or "price on request"), availability, description, specifications, options with per-option price differences, collections and labels. You can also upload images or pick existing ones and reorder them. Uploads accept any picture format (JPG, PNG, iPhone HEIC/HEIF, WebP, AVIF, GIF, TIFF, BMP, SVG) at any size: the original file is kept untouched, the site shows a resized WebP with the LA Luxury Gold watermark, and large files are sent in pieces so they stay under the hosting platform's request limit. Changes go live on the store immediately. |
+| **Categories** | Add, rename, reorder and remove the categories shoppers browse by. They drive the shop filters, the Shop menu, the footer, the homepage tiles, each category's own page (`/collections/<name>`) and the category list in the product form. A new category's web address is made from its name; renaming keeps the address, so links keep working; the order is the menu order. A category that still has pieces can only be removed after choosing the category they move to (public, private and hidden pieces alike), and the store always keeps at least one category. Categories are stored in the site settings (`meta` table, `setting:categories`). |
 | **Private Access** | Invite customers to The Private Collection. Generate a unique code for a name, email or reference, optionally single-use and/or with an expiry date. Copy it or send it by WhatsApp or email. Then activate/deactivate, revoke, change the expiry or regenerate it, and see uses, active sessions, first use and last access. |
 | **Testimonials** | Add, edit, hide or delete client testimonials. The homepage section is hidden until one is published. |
 | **Store settings** | The naira-per-dollar exchange rate, and the homepage hero. By default the hero shows the campaign image; upload a photo (desktop, and optionally a portrait version for phones) to show it instead, or switch back at any time. |
@@ -300,6 +301,7 @@ BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/admin-e2e.cjs      # ad
 BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/private-e2e.cjs    # Private Collection
 BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/upload-e2e.cjs     # image uploads in every format
 BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/watermark-e2e.cjs  # automatic watermarking (uses the same DATABASE_URL as the server)
+BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/categories-e2e.cjs # Admin → Categories: add, rename, reorder, remove
 node tests/mock-ai.cjs &   # stand-in Gemini/Claude API; start the site with GEMINI_API_KEY=test-key GEMINI_BASE_URL=http://localhost:4020
 BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/naming-e2e.cjs     # AI product names (PROVIDER=claude with ANTHROPIC_* instead)
 ```

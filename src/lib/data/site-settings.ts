@@ -4,6 +4,8 @@ import { getSettings } from "@/lib/repo/settings";
 import { withTimeout } from "@/lib/db/client";
 import { DEFAULT_NGN_PER_USD } from "@/lib/config/store";
 import { parseTestimonials, type Testimonial } from "./testimonials";
+import { DEFAULT_CATEGORIES, parseCategories } from "./categories";
+import type { Category } from "./types";
 
 export const SETTINGS_TAG = "site-settings";
 
@@ -16,6 +18,8 @@ export interface SiteSettings {
   ngnPerUsd: number;
   /** Published client testimonials (the homepage section is hidden when empty). */
   testimonials: Testimonial[];
+  /** Product categories, in menu order (Admin → Categories). */
+  categories: Category[];
 }
 
 function parseRate(v?: string) {
@@ -27,12 +31,17 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheTag(SETTINGS_TAG);
   try {
-    const s = await withTimeout(getSettings(["heroDesktop", "heroMobile", "ngnPerUsd", "testimonials"]), 12_000);
+    const s = await withTimeout(getSettings(["heroDesktop", "heroMobile", "ngnPerUsd", "testimonials", "categories"]), 12_000);
     cacheLife("hours");
-    return { heroDesktop: s.heroDesktop || undefined, heroMobile: s.heroMobile || undefined, ngnPerUsd: parseRate(s.ngnPerUsd), testimonials: parseTestimonials(s.testimonials).filter((t) => t.published) };
+    return { heroDesktop: s.heroDesktop || undefined, heroMobile: s.heroMobile || undefined, ngnPerUsd: parseRate(s.ngnPerUsd), testimonials: parseTestimonials(s.testimonials).filter((t) => t.published), categories: parseCategories(s.categories) };
   } catch (err) {
     console.error("[settings] database unavailable, using default hero:", err instanceof Error ? err.message : err);
     cacheLife("minutes");
-    return { ngnPerUsd: DEFAULT_NGN_PER_USD, testimonials: [] };
+    return { ngnPerUsd: DEFAULT_NGN_PER_USD, testimonials: [], categories: DEFAULT_CATEGORIES };
   }
+}
+
+/** The store's categories, in menu order (cached with the site settings). */
+export async function getCategories() {
+  return (await getSiteSettings()).categories;
 }

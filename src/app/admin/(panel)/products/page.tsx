@@ -7,7 +7,8 @@ import { ProductRowActions } from "@/components/admin/ProductRowActions";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { listProductRows } from "@/lib/repo/products";
 import { availabilityLabel } from "@/lib/data/catalogue";
-import { getCategory } from "@/lib/data/categories";
+import { findCategory } from "@/lib/data/categories";
+import { readCategories } from "@/lib/repo/categories";
 import { formatMoney } from "@/lib/format";
 import { formatDateTime } from "@/lib/time";
 
@@ -18,7 +19,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   await connection();
   const sp = await searchParams;
   const view = sp.view === "archived" ? "archived" : "live";
-  const all = await listProductRows({ includeArchived: true, visibility: "all" });
+  const [all, categories] = await Promise.all([listProductRows({ includeArchived: true, visibility: "all" }), readCategories()]);
   const rows = all.filter((r) => (view === "archived" ? r.archived : !r.archived));
 
   return (
@@ -52,7 +53,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                   {p.isNew && <span className="bg-sage-mist px-1.5 py-0.5 text-forest">New</span>}
                 </span>
               </td>
-              <td className="px-4 py-2.5">{getCategory(p.category)?.name ?? p.category}</td>
+              <td className="px-4 py-2.5">{findCategory(categories, p.category)?.name ?? p.category}</td>
               <td className="px-4 py-2.5">{p.purity}</td>
               <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{p.price == null ? "On request" : formatMoney(p.price)}</td>
               <td className="whitespace-nowrap px-4 py-2.5">{availabilityLabel[p.availability]}</td>

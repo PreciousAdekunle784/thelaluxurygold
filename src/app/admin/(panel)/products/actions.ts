@@ -13,7 +13,8 @@ import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
 import { deleteProduct, getProductRow, saveProduct, setArchived, slugTaken } from "@/lib/repo/products";
 import { getMedia, getMediaOriginal, saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
 import { builtInMediaKeys } from "@/lib/data/media";
-import { categories, collections, purities } from "@/lib/data/categories";
+import { collections, purities } from "@/lib/data/categories";
+import { readCategories } from "@/lib/repo/categories";
 import { newId } from "@/lib/db/client";
 import type { Availability, Product, ProductVariant } from "@/lib/data/types";
 
@@ -40,7 +41,7 @@ export async function saveProductAction(input: Product): Promise<SaveResult> {
   const slug = str(input.slug, 120).toLowerCase();
   if (!name) f.name = "Name is required.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) f.slug = "Use lowercase letters, numbers and hyphens only.";
-  if (!categories.some((c) => c.slug === input.category)) f.category = "Choose a category.";
+  if (!(await readCategories()).some((c) => c.slug === input.category)) f.category = "Choose a category.";
   if (!purities.includes(input.purity)) f.purity = "Choose a gold purity.";
   if (!availability.includes(input.availability)) f.availability = "Choose availability.";
   const price = input.price == null || (input.price as unknown) === "" ? null : Math.round(Number(input.price));

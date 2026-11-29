@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Logo, Monogram } from "@/components/brand/Logo";
 import { CurrencySwitch } from "./CurrencySwitch";
 import { socialIcon, WhatsAppIcon } from "@/components/ui/Icons";
-import { footerNav } from "@/lib/navigation";
+import { categoryLinks, footerNav } from "@/lib/navigation";
+import type { Category } from "@/lib/data/types";
 import { store } from "@/lib/config/store";
 import { whatsappLink, defaultWhatsappMessage } from "@/lib/whatsapp";
 
@@ -23,7 +24,7 @@ function Column({ title, links }: { title: string; links: { label: string; href:
   );
 }
 
-export function Footer() {
+export function Footer({ categories }: { categories: Category[] }) {
   return (
     <footer className="relative overflow-hidden bg-obsidian text-ivory">
       <Monogram tone="ivory" className="pointer-events-none absolute -right-20 -top-10 h-[540px] w-auto opacity-[0.05]" />
@@ -50,7 +51,7 @@ export function Footer() {
         </div>
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-12 py-14 md:grid-cols-4 md:py-20">
-          <Column title="Shop" links={footerNav.shop} />
+          <Column title="Shop" links={categoryLinks(categories)} />
           <Column title="Customer care" links={footerNav.service} />
           <Column title="The house" links={footerNav.house} />
           <div>

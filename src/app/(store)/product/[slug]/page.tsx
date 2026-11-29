@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRelatedProducts } from "@/lib/data/catalogue";
 import { getCatalogue, getCatalogueProduct } from "@/lib/data/store-catalogue";
-import { getCategory } from "@/lib/data/categories";
+import { categoryHref as hrefFor, findCategory } from "@/lib/data/categories";
+import { getCategories } from "@/lib/data/site-settings";
 import { MobileBuyBar } from "@/components/product/MobileBuyBar";
 import { whatsappLink } from "@/lib/whatsapp";
 import { ProductGallery } from "@/components/product/ProductGallery";
@@ -41,8 +42,9 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   const catalogue = await getCatalogue();
   const product = catalogue.find((p) => p.slug === slug);
   if (!product) notFound();
-  const category = getCategory(product.category)!;
-  const categoryHref = product.category === "gold-bars" ? "/gold-bars" : `/collections/${product.category}`;
+  // a category removed in the admin has its pieces moved first; the fallback only covers a moment in between
+  const category = findCategory(await getCategories(), product.category) ?? { name: "Shop", slug: "" };
+  const categoryHref = category.slug ? hrefFor(category.slug) : "/shop";
   const related = getRelatedProducts(product, catalogue, 4);
   const crumbs = [
     { name: "Home", href: "/" },

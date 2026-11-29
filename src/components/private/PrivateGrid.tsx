@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import type { Product } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
-import { categories } from "@/lib/data/categories";
+import { useCatalogue } from "@/lib/state/catalogue";
 import { cx } from "@/lib/format";
 
 /** The private pieces, large, with category filters when the collection spans several categories. */
 export function PrivateGrid({ products }: { products: Product[] }) {
-  const present = useMemo(() => categories.filter((c) => products.some((p) => p.category === c.slug)), [products]);
+  const { categories } = useCatalogue();
+  const present = useMemo(() => categories.filter((c) => products.some((p) => p.category === c.slug)), [categories, products]);
   const [cat, setCat] = useState<string | null>(null);
   const list = cat ? products.filter((p) => p.category === cat) : products;
   return (

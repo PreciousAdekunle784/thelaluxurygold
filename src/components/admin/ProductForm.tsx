@@ -4,7 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ImagePlus, Images, Loader2, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import type { Product, ProductVariant } from "@/lib/data/types";
-import { categories, collections, purities } from "@/lib/data/categories";
+import { collections, purities } from "@/lib/data/categories";
+import type { Category } from "@/lib/data/types";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { deleteProductAction, saveProductAction, setArchivedAction, suggestNameAction } from "@/app/admin/(panel)/products/actions";
 import { NameReview, type NamingState } from "./NameReview";
@@ -64,10 +65,11 @@ function Section({ title, children, desc }: { title: string; desc?: string; chil
   );
 }
 
-export function ProductForm({ initial, archived = false, library }: { initial: Product; archived?: boolean; library: string[] }) {
+export function ProductForm({ initial, archived = false, library, categories }: { initial: Product; archived?: boolean; library: string[]; categories: Category[] }) {
   const router = useRouter();
   const isNew = !initial.id;
-  const [p, setP] = useState<Product>(initial);
+  // a new product starts in the first category (the default may have been removed in Admin → Categories)
+  const [p, setP] = useState<Product>(() => (isNew && !categories.some((c) => c.slug === initial.category) && categories[0] ? { ...initial, category: categories[0].slug } : initial));
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [description, setDescription] = useState(initial.description.join("\n\n"));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -183,6 +185,7 @@ export function ProductForm({ initial, archived = false, library }: { initial: P
             productName={p.name}
             approvedName={approvedName}
             category={p.category}
+            categories={categories}
             onApprove={approveName}
             onRegenerate={() => naming.status !== "idle" && void suggestName(naming.photo, true)}
             onSetCategory={(c) => set("category", c)}
@@ -211,6 +214,7 @@ export function ProductForm({ initial, archived = false, library }: { initial: P
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Category" error={errors.category}>
                 <select className="field-boxed" value={p.category} onChange={(e) => set("category", e.target.value as Product["category"])}>
+                  {!categories.some((c) => c.slug === p.category) && <option value={p.category}>Choose a category…</option>}
                   {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                 </select>
               </Field>

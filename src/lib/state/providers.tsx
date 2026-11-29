@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { Product } from "@/lib/data/types";
+import type { Category, Product } from "@/lib/data/types";
 import type { Rates } from "@/lib/config/store";
 import { CatalogueProvider } from "./catalogue";
 import { LazyMotion, MotionConfig } from "framer-motion";
@@ -11,11 +11,11 @@ import { WishlistProvider } from "./wishlist";
 
 const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
 
-export function Providers({ children, products, rates }: { children: ReactNode; products: Product[]; rates: Rates }) {
+export function Providers({ children, products, categories, rates }: { children: ReactNode; products: Product[]; categories: Category[]; rates: Rates }) {
   return (
     <LazyMotion features={loadMotion}>
     <MotionConfig reducedMotion="user">
-      <CatalogueProvider products={products}>
+      <CatalogueProvider products={products} categories={categories}>
       <CurrencyProvider rates={rates}>
         <WishlistProvider>
           <CartProvider>{children}</CartProvider>

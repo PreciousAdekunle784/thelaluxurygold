@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { categories, collections } from "@/lib/data/categories";
+import { categoryCover, categoryHref, collections } from "@/lib/data/categories";
+import { getCategories } from "@/lib/data/site-settings";
 import { queryProducts } from "@/lib/data/catalogue";
 import { getCatalogue } from "@/lib/data/store-catalogue";
 import { MediaImage } from "@/components/ui/MediaImage";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const all = await getCatalogue();
+  const [all, categories] = await Promise.all([getCatalogue(), getCategories()]);
   return (
     <>
       <PageIntro
@@ -37,9 +38,9 @@ export default async function CollectionsPage() {
             const count = queryProducts({ categories: [c.slug] }, all).length;
             return (
               <Reveal as="li" key={c.slug} delay={i * 0.06}>
-                <Link href={c.slug === "gold-bars" ? "/gold-bars" : `/collections/${c.slug}`} className="group block">
+                <Link href={categoryHref(c.slug)} className="group block">
                   <div className="relative aspect-[3/4] overflow-hidden bg-sand">
-                    <MediaImage mediaKey={c.media} alt={c.name} sizes="(min-width: 1024px) 17vw, (min-width: 768px) 33vw, 50vw" className="object-cover transition-transform duration-[1400ms] ease-[var(--ease-luxe)] group-hover:scale-105" />
+                    <MediaImage mediaKey={categoryCover(c, all)} alt={c.name} sizes="(min-width: 1024px) 17vw, (min-width: 768px) 33vw, 50vw" className="object-cover transition-transform duration-[1400ms] ease-[var(--ease-luxe)] group-hover:scale-105" />
                   </div>
                   <div className="mt-4 flex items-baseline justify-between">
                     <h3 className="font-display text-2xl">{c.name}</h3>

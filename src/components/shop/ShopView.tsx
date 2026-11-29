@@ -7,8 +7,8 @@ import { SlidersHorizontal, X, Search } from "lucide-react";
 import { queryProducts, sizeOptions, sortOptions, type SortKey } from "@/lib/data/catalogue";
 import { useCatalogue } from "@/lib/state/catalogue";
 import { useCurrency } from "@/lib/state/currency";
-import { categories, collections, purities } from "@/lib/data/categories";
-import type { CategorySlug, Purity } from "@/lib/data/types";
+import { collections, purities } from "@/lib/data/categories";
+import type { Category, CategorySlug, Purity } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useEscape, useScrollLock } from "@/lib/hooks/ui";
 import { cx } from "@/lib/format";
@@ -44,7 +44,7 @@ export function ShopView({ preset = {} }: { preset?: ShopPreset }) {
   const router = useRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
-  const { products } = useCatalogue();
+  const { products, categories } = useCatalogue();
   const { format } = useCurrency();
   const [drawer, setDrawer] = useState(false);
   useScrollLock(drawer);
@@ -121,6 +121,7 @@ export function ShopView({ preset = {} }: { preset?: ShopPreset }) {
   const filters = (
     <Filters
       preset={preset}
+      categories={categories}
       state={state}
       sizeGroups={sizeOptions(scope)}
       onToggle={toggleIn}
@@ -303,6 +304,7 @@ function Check({ checked, onChange, label, count }: { checked: boolean; onChange
 
 function Filters({
   preset,
+  categories,
   state,
   sizeGroups,
   onToggle,
@@ -310,6 +312,7 @@ function Filters({
   countFor,
 }: {
   preset: ShopPreset;
+  categories: Category[];
   state: FilterState;
   sizeGroups: { name: string; values: string[] }[];
   onToggle: (key: string, current: string[], value: string) => void;

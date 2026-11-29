@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { categories } from "@/lib/data/categories";
+import { categoryCover, categoryHref } from "@/lib/data/categories";
+import { getCategories } from "@/lib/data/site-settings";
+import { getCatalogue } from "@/lib/data/store-catalogue";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { ImageReveal } from "@/components/ui/Reveal";
 import { cx } from "@/lib/format";
@@ -14,8 +16,12 @@ const layout: Record<string, { cell: string; aspect: string }> = {
   sets: { cell: "col-span-1 lg:col-span-4 lg:mt-40", aspect: "aspect-[3/4]" },
 };
 
-export function CategoryShowcase() {
-  const list = categories.filter((c) => layout[c.slug]);
+/** Categories added in the admin take a standard tile. */
+const standard = { cell: "col-span-1 lg:col-span-4", aspect: "aspect-[3/4]" };
+
+export async function CategoryShowcase() {
+  const [categories, products] = await Promise.all([getCategories(), getCatalogue()]);
+  const list = categories.filter((c) => c.slug !== "gold-bars");
   return (
     <section className="bg-white pb-24 pt-20 md:pb-36 md:pt-28" aria-labelledby="collections-heading">
       <div className="container-luxe flex items-end justify-between gap-6">
@@ -29,13 +35,13 @@ export function CategoryShowcase() {
 
       <ul className="container-luxe mt-10 grid grid-cols-2 gap-3 md:mt-16 md:gap-5 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-10">
         {list.map((c, i) => {
-          const l = layout[c.slug];
+          const l = layout[c.slug] ?? standard;
           return (
             <li key={c.slug} className={l.cell}>
-              <Link href={`/collections/${c.slug}`} className="group relative block overflow-hidden bg-sand">
+              <Link href={categoryHref(c.slug)} className="group relative block overflow-hidden bg-sand">
                 <ImageReveal className={cx("relative", l.aspect)} delay={(i % 3) * 0.08}>
                   <MediaImage
-                    mediaKey={c.media}
+                    mediaKey={categoryCover(c, products)}
                     alt={`${c.name} by LA Luxury Gold`}
                     sizes={i === 0 ? "(min-width: 1024px) 58vw, 100vw" : "(min-width: 1024px) 40vw, 50vw"}
                     className="object-cover transition-transform duration-[2000ms] ease-[var(--ease-luxe)] group-hover:scale-[1.06]"

@@ -8,17 +8,19 @@ import { Logo } from "@/components/brand/Logo";
 import { CurrencySwitch } from "./CurrencySwitch";
 import { socialIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { useEscape, useScrollLock } from "@/lib/hooks/ui";
-import { collectionsMenu, mainNav, shopMenu } from "@/lib/navigation";
+import { categoryLinks, collectionsMenu, mainNav } from "@/lib/navigation";
+import { useCatalogue } from "@/lib/state/catalogue";
 import { store } from "@/lib/config/store";
 import { whatsappLink, defaultWhatsappMessage } from "@/lib/whatsapp";
 
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { categories } = useCatalogue();
   const [expanded, setExpanded] = useState<string | null>("shop");
   useScrollLock(open);
   useEscape(open, onClose);
 
   const sub: Record<string, { label: string; href: string }[]> = {
-    shop: shopMenu.categories,
+    shop: categoryLinks(categories),
     collections: collectionsMenu.map((c) => ({ label: c.label, href: c.href })),
   };
 

@@ -1,6 +1,10 @@
-import type { Category, Collection } from "./types";
+import type { Category, Collection, Product } from "./types";
 
-export const categories: Category[] = [
+/**
+ * The starting categories. The live list is managed in Admin → Categories and stored in the site settings
+ * ("categories"); until it has been changed there, this list is used.
+ */
+export const DEFAULT_CATEGORIES: Category[] = [
   {
     slug: "rings",
     name: "Rings",
@@ -72,14 +76,42 @@ export const collections: Collection[] = [
   },
 ];
 
-/** Every category except gold bars. */
-export const jewelleryCategories = categories.filter((c) => c.slug !== "gold-bars").map((c) => c.slug);
-
 export const purities = ["18K", "21K", "22K", "24K"] as const;
 
-export function getCategory(slug: string) {
-  return categories.find((c) => c.slug === slug);
+/** Read the stored category list (JSON), falling back to the starting categories. */
+export function parseCategories(raw?: string | null): Category[] {
+  if (!raw) return DEFAULT_CATEGORIES;
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return DEFAULT_CATEGORIES;
+    const clean = list
+      .filter((c): c is Category => !!c && typeof c.slug === "string" && typeof c.name === "string" && /^[a-z0-9-]{1,40}$/.test(c.slug))
+      .map((c) => ({ slug: c.slug, name: c.name, singular: typeof c.singular === "string" && c.singular ? c.singular : c.name, intro: typeof c.intro === "string" ? c.intro : "", ...(typeof c.media === "string" && c.media ? { media: c.media } : {}) }));
+    return clean.length ? clean : DEFAULT_CATEGORIES;
+  } catch {
+    return DEFAULT_CATEGORIES;
+  }
 }
+
+export function findCategory(list: Category[], slug: string) {
+  return list.find((c) => c.slug === slug);
+}
+
+/** Store page for a category (gold bars have their own page). */
+export function categoryHref(slug: string) {
+  return slug === "gold-bars" ? "/gold-bars" : `/collections/${slug}`;
+}
+
+/** Every category except gold bars (the Fine Jewellery page). */
+export function jewellerySlugs(list: Category[]) {
+  return list.filter((c) => c.slug !== "gold-bars").map((c) => c.slug);
+}
+
+/** Cover photo for a category: its own, else the first piece's photo, else a brand image. */
+export function categoryCover(category: Category, products: Product[]) {
+  return category.media ?? products.find((p) => p.category === category.slug && p.images[0])?.images[0].media ?? "brand/our-story";
+}
+
 export function getCollection(slug: string) {
   return collections.find((c) => c.slug === slug);
 }

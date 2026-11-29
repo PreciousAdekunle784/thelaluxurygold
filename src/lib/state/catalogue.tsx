@@ -1,10 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Product } from "@/lib/data/types";
+import type { Category, Product } from "@/lib/data/types";
 
 interface CatalogueValue {
   products: Product[];
+  /** Product categories, in menu order (Admin → Categories). */
+  categories: Category[];
   byId: (id: string) => Product | undefined;
   /** Make private pieces resolvable by id (used by the Private Collection pages, which already passed the access check). */
   addPrivate: (products: Product[]) => void;
@@ -12,7 +14,7 @@ interface CatalogueValue {
 
 const CatalogueContext = createContext<CatalogueValue | null>(null);
 
-export function CatalogueProvider({ products, children }: { products: Product[]; children: ReactNode }) {
+export function CatalogueProvider({ products, categories, children }: { products: Product[]; categories: Category[]; children: ReactNode }) {
   // Invited customers: also load the Private Collection, so private pieces work in the bag, wishlist and checkout.
   // The server only answers with a valid private session; the hint cookie just avoids a pointless request.
   const [privateProducts, setPrivateProducts] = useState<Product[]>([]);
@@ -45,8 +47,8 @@ export function CatalogueProvider({ products, children }: { products: Product[];
     const all = privateProducts.length ? [...products, ...privateProducts.filter((p) => !products.some((q) => q.id === p.id))] : products;
     const map = new Map(all.map((p) => [p.id, p]));
     // `products` stays the PUBLIC list (shop, search); private pieces are only resolvable by id
-    return { products, byId: (id: string) => map.get(id), addPrivate };
-  }, [products, privateProducts, addPrivate]);
+    return { products, categories, byId: (id: string) => map.get(id), addPrivate };
+  }, [products, categories, privateProducts, addPrivate]);
   return <CatalogueContext.Provider value={value}>{children}</CatalogueContext.Provider>;
 }
 

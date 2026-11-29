@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Check, Loader2, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import { MediaImage } from "@/components/ui/MediaImage";
-import { getCategory } from "@/lib/data/categories";
+import { findCategory } from "@/lib/data/categories";
+import type { Category } from "@/lib/data/types";
 import type { Product } from "@/lib/data/types";
 import { adminBtnOutline, adminBtnPrimary } from "./ui";
 import { cx } from "@/lib/format";
@@ -31,6 +32,7 @@ export function NameReview({
   productName,
   approvedName,
   category,
+  categories,
   onApprove,
   onRegenerate,
   onSetCategory,
@@ -40,6 +42,8 @@ export function NameReview({
   /** the name currently in the product that came from an approved suggestion (null if typed by the admin) */
   approvedName: string | null;
   category: Product["category"];
+  /** the store's categories (a suggested category is offered only if it exists) */
+  categories: Category[];
   onApprove: (name: string) => void;
   onRegenerate: () => void;
   onSetCategory: (c: Product["category"]) => void;
@@ -49,7 +53,7 @@ export function NameReview({
   const loading = naming.status === "loading";
   const shown: Suggestion | undefined = naming.status === "ready" ? naming : naming.previous;
   const isCurrent = !!shown && productName.trim() === shown.name && approvedName === shown.name;
-  const categoryName = shown?.category ? getCategory(shown.category)?.name : null;
+  const categoryName = shown?.category ? findCategory(categories, shown.category)?.name : null;
 
   return (
     <section className="border border-line bg-white" aria-labelledby="name-review-title" data-testid="name-review">

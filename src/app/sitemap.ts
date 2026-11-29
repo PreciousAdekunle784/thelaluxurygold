@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { store } from "@/lib/config/store";
 import { getCatalogue } from "@/lib/data/store-catalogue";
-import { categories, collections } from "@/lib/data/categories";
+import { collections } from "@/lib/data/categories";
+import { getCategories } from "@/lib/data/site-settings";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getCatalogue();
+  const [products, categories] = await Promise.all([getCatalogue(), getCategories()]);
   const base = store.url;
   const pages = ["", "/shop", "/new-arrivals", "/fine-jewellery", "/collections", "/gold-bars", "/about", "/contact", "/shipping", "/faq", "/privacy", "/terms"];
   return [

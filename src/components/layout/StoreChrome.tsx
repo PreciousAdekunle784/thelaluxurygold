@@ -19,13 +19,13 @@ export async function StoreChrome({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <JsonLd data={organizationJsonLd()} />
-      <Providers products={products} rates={{ USD: 1, NGN: settings.ngnPerUsd }}>
+      <Providers products={products} categories={settings.categories} rates={{ USD: 1, NGN: settings.ngnPerUsd }}>
         <AnnouncementBar />
         <Header />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <Footer />
+        <Footer categories={settings.categories} />
         <CartDrawer />
         <WhatsAppButton />
         <Analytics />
