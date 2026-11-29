@@ -2,6 +2,7 @@
 //   BASE=http://localhost:3100 ADMIN_PASSWORD=... node tests/categories-e2e.cjs
 // Uses the built-in "Maison Signet Ring" (p-ring-signet); it is moved back to Rings at the end.
 const { chromium } = require('playwright');
+const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:3100';
 const PASS = process.env.ADMIN_PASSWORD || 'test-admin-pass-123';
 const results = [];
@@ -87,6 +88,30 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     await shop.waitForTimeout(600);
     ok('a piece moved into it shows on its page', (await shop.locator('main').innerText()).includes('Maison Signet Ring'));
     ok('the shop filter counts it', /Anklets\s*1/.test(await shopFilters()));
+
+    // ---------------------------------------------------------------- cover photo
+    await open();
+    ok('a starting category shows its default cover', (await row('Rings').locator('[data-testid=category-cover]').innerText()).toLowerCase().includes('default cover'));
+    ok('a new category shows its first piece until it has a cover', (await row('Anklets').locator('[data-testid=category-cover]').innerText()).toLowerCase().includes('first piece'));
+    await row('Anklets').locator('input[type=file]').setInputFiles(path.join(__dirname, '..', 'assets/originals/products/goutte-teardrop-pendant-1.webp'));
+    await row('Anklets').locator('text=Cover updated on the store.').waitFor({ timeout: 60000 });
+    await open();
+    const coverSrc = await row('Anklets').locator('[data-testid=category-cover] img').evaluate((i) => decodeURIComponent(i.currentSrc || i.src));
+    const coverId = (coverSrc.match(/media\/(m[a-f0-9]{16})/) || [])[1];
+    ok('a cover photo can be uploaded for a category', !!coverId && (await row('Anklets').locator('[data-testid=category-cover]').innerText()).toLowerCase().includes('your photo'), coverSrc.slice(0, 90));
+    const bannerSrc = async () => {
+      await shop.goto(BASE + '/collections/anklets', { waitUntil: 'load', timeout: 60000 });
+      return shop.locator('main section').first().locator('img').first().evaluate((i) => decodeURIComponent(i.currentSrc || i.src));
+    };
+    ok('the category page banner uses the cover', (await bannerSrc()).includes(coverId), (await bannerSrc()).slice(0, 90));
+    await shop.goto(BASE + '/collections', { waitUntil: 'load', timeout: 60000 });
+    const tile = await shop.locator('a[href="/collections/anklets"] img').first().evaluate((i) => decodeURIComponent(i.currentSrc || i.src));
+    ok('the Collections page tile uses the cover', tile.includes(coverId));
+    const served = await (await shop.request.get(`${BASE}/media/${coverId}`)).body();
+    ok('the cover is shown at full quality (not shrunk to a product thumbnail)', served.length > 20000, `${served.length} bytes`);
+    await row('Anklets').locator('button:has-text("Use the first piece")').click();
+    await row('Anklets').locator('text=Now using the first piece').waitFor({ timeout: 30000 });
+    ok('the cover can be reset to the first piece\u2019s photo', /maison-signet/.test(await bannerSrc()));
 
     // ---------------------------------------------------------------- rename
     await open();

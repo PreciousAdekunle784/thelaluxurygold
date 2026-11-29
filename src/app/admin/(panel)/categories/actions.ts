@@ -2,7 +2,8 @@
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin";
-import { categoryHref, collections } from "@/lib/data/categories";
+import { categoryHref, collections, DEFAULT_CATEGORIES } from "@/lib/data/categories";
+import { getMediaState } from "@/lib/repo/misc";
 import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
 import type { Category } from "@/lib/data/types";
 import { readCategories, writeCategories } from "@/lib/repo/categories";
@@ -104,5 +105,31 @@ export async function removeCategory(input: { slug: string; moveTo?: string }): 
   }
   await writeCategories(list.filter((c) => c.slug !== input.slug));
   publish(input.slug, pieces.length > 0);
+  return { ok: true };
+}
+
+/**
+ * Set a category's cover photo (an image uploaded on the Categories page), or with `key: null` go back to the
+ * default: the built-in cover for the starting categories, otherwise the photo of the category's first piece.
+ */
+export async function setCategoryCover(slug: string, key: string | null): Promise<CategoryResult> {
+  await requireAdmin();
+  const list = await readCategories();
+  if (!list.some((c) => c.slug === slug)) return { ok: false, error: "This category no longer exists." };
+  if (key !== null) {
+    const id = /^uploads\/(m[a-f0-9]{16})$/.exec(key)?.[1];
+    if (!id || !(await getMediaState(id))) return { ok: false, error: "That photo couldn\u2019t be found. Please upload it again." };
+  }
+  const fallback = DEFAULT_CATEGORIES.find((c) => c.slug === slug)?.media;
+  await writeCategories(
+    list.map((c) => {
+      if (c.slug !== slug) return c;
+      const media = key ?? fallback;
+      const next: Category = { ...c, media };
+      if (!media) delete next.media;
+      return next;
+    }),
+  );
+  publish(slug);
   return { ok: true };
 }

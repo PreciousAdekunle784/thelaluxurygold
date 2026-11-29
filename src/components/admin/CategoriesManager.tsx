@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageUp, Loader2, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { Category } from "@/lib/data/types";
-import { categoryHref } from "@/lib/data/categories";
-import { addCategory, moveCategory, removeCategory, updateCategory, type CategoryResult } from "@/app/admin/(panel)/categories/actions";
+import { categoryHref, DEFAULT_CATEGORIES } from "@/lib/data/categories";
+import { MediaImage } from "@/components/ui/MediaImage";
+import { IMAGE_ACCEPT, uploadImage } from "./upload-image";
+import { addCategory, moveCategory, removeCategory, setCategoryCover, updateCategory, type CategoryResult } from "@/app/admin/(panel)/categories/actions";
 import { adminBtnOutline, adminBtnPrimary } from "./ui";
 
 const field = "w-full border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-ink";
@@ -62,7 +64,51 @@ function Editor({ initial, submitLabel, onSubmit, onCancel }: { initial: { name:
   );
 }
 
-function Row({ c, index, total, count, others }: { c: Category; index: number; total: number; count: number; others: Category[] }) {
+/** The category's cover photo, with upload and reset. */
+function Cover({ c, cover }: { c: Category; cover: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const { busy, error, run } = useAction();
+  const [done, setDone] = useState<string | null>(null);
+  const custom = !!c.media && c.media.startsWith("uploads/");
+  const builtIn = DEFAULT_CATEGORIES.some((d) => d.slug === c.slug && d.media);
+  const upload = (file: File | undefined) => {
+    if (!file) return;
+    setDone(null);
+    run(async () => {
+      const res = await uploadImage(file, "hero");
+      if (!res.ok) return res;
+      return setCategoryCover(c.slug, res.key);
+    }, () => setDone("Cover updated on the store."));
+  };
+  return (
+    <div className="w-full shrink-0 sm:w-40" data-testid="category-cover">
+      <div className="relative aspect-[3/4] overflow-hidden bg-sand">
+        <MediaImage mediaKey={cover} alt={`${c.name} cover`} sizes="160px" className="object-cover" />
+        {busy && (
+          <span className="absolute inset-0 flex items-center justify-center bg-ink/40 text-ivory">
+            <Loader2 size={18} className="animate-spin" />
+          </span>
+        )}
+        <span className="absolute left-2 top-2 bg-ink/70 px-1.5 py-0.5 text-[0.55rem] font-semibold uppercase tracking-wide text-ivory">
+          {custom ? "Your photo" : builtIn && c.media ? "Default cover" : "First piece"}
+        </span>
+      </div>
+      <input ref={input} type="file" accept={IMAGE_ACCEPT} className="hidden" aria-label={`Upload a cover photo for ${c.name}`} onChange={(e) => upload(e.target.files?.[0])} />
+      <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`${adminBtnOutline} mt-2 w-full`}>
+        <ImageUp size={14} /> {custom ? "Change cover" : "Upload cover"}
+      </button>
+      {custom && (
+        <button type="button" disabled={busy} onClick={() => run(() => setCategoryCover(c.slug, null), () => setDone(builtIn ? "Back to the default cover." : "Now using the first piece\u2019s photo."))} className="mt-2 flex w-full items-center justify-center gap-1.5 text-xs text-stone underline underline-offset-4">
+          <RotateCcw size={12} /> {builtIn ? "Use the default cover" : "Use the first piece\u2019s photo"}
+        </button>
+      )}
+      {error && <p className="mt-2 text-xs text-burgundy" role="alert">{error}</p>}
+      {done && !error && <p className="mt-2 text-xs text-forest">{done}</p>}
+    </div>
+  );
+}
+
+function Row({ c, index, total, count, others, cover }: { c: Category; index: number; total: number; count: number; others: Category[]; cover: string }) {
   const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
   const [moveTo, setMoveTo] = useState("");
   const { busy, error, run } = useAction();
@@ -76,7 +122,8 @@ function Row({ c, index, total, count, others }: { c: Category; index: number; t
   }
   return (
     <li className="border border-line bg-white p-5" data-testid="category-row">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <Cover c={c} cover={cover} />
         <div className="flex-1">
           <p className="font-display text-xl">{c.name}</p>
           <p className="mt-1 text-xs text-stone">
@@ -137,7 +184,7 @@ function Row({ c, index, total, count, others }: { c: Category; index: number; t
   );
 }
 
-export function CategoriesManager({ categories, counts }: { categories: Category[]; counts: Record<string, number> }) {
+export function CategoriesManager({ categories, counts, covers }: { categories: Category[]; counts: Record<string, number>; covers: Record<string, string> }) {
   const [adding, setAdding] = useState(false);
   return (
     <div className="max-w-4xl space-y-6">
@@ -150,10 +197,11 @@ export function CategoriesManager({ categories, counts }: { categories: Category
       )}
       <ol className="space-y-3">
         {categories.map((c, i) => (
-          <Row key={c.slug} c={c} index={i} total={categories.length} count={counts[c.slug] ?? 0} others={categories.filter((o) => o.slug !== c.slug)} />
+          <Row key={c.slug} c={c} index={i} total={categories.length} count={counts[c.slug] ?? 0} others={categories.filter((o) => o.slug !== c.slug)} cover={covers[c.slug] ?? "brand/our-story"} />
         ))}
       </ol>
       <p className="text-xs text-stone">The order here is the order of the menus and filters on the store. Renaming a category keeps its web address, so existing links keep working.</p>
+      <p className="text-xs text-stone">Cover photos appear as the banner on the category\u2019s page and as its tile on the homepage and the Collections page. Any picture format works; keep the jewellery near the centre, as the banner is cropped wide and the tiles tall. A category without its own photo shows its first piece.</p>
     </div>
   );
 }
