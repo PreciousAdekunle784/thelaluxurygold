@@ -53,7 +53,7 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5 md:left-4 md:top-4">
           {product.isNew && <span className="bg-ivory/90 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em]">New</span>}
           {product.availability === "low_stock" && (
-            <span className="bg-ivory/90 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-burgundy">Few left</span>
+            <span className="bg-ivory/90 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-burgundy">{product.stockLeft ? `Only ${product.stockLeft} left` : "Few left"}</span>
           )}
         </div>
       </Link>

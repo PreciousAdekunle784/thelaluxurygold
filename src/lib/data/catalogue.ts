@@ -122,6 +122,17 @@ export const availabilityLabel: Record<Availability, string> = {
   out_of_stock: "Currently unavailable",
 };
 
+/** The most of a piece one order can take: what is left when the admin set a number, otherwise 10. */
+export const MAX_ORDER_QUANTITY = 10;
+export function maxQuantity(p: Pick<Product, "availability" | "stockLeft">) {
+  return p.availability === "low_stock" && p.stockLeft ? Math.min(p.stockLeft, MAX_ORDER_QUANTITY) : MAX_ORDER_QUANTITY;
+}
+
+/** "Only 3 left" when the admin set how many are left, otherwise the availability label. */
+export function stockLabel(p: Pick<Product, "availability" | "stockLeft">) {
+  return p.availability === "low_stock" && p.stockLeft ? `Only ${p.stockLeft} left` : availabilityLabel[p.availability];
+}
+
 export function priceBounds(list: Product[]) {
   const prices = list.map((p) => p.price).filter((x): x is number => x != null);
   return { min: Math.min(...prices), max: Math.max(...prices) };

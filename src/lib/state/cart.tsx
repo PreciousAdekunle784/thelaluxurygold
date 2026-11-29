@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { maxQuantity } from "@/lib/data/catalogue";
 import { useCatalogue } from "./catalogue";
 import type { Product } from "@/lib/data/types";
 import { usePersistentState } from "./persisted";
@@ -64,20 +65,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const key = lineKey(productId, variant);
       setRaw((prev) => {
         const found = prev.find((l) => l.key === key);
-        if (found) return prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QTY, l.quantity + quantity) } : l));
-        return [...prev, { key, productId, variant, quantity: Math.min(MAX_QTY, quantity) }];
+        const p = byId(productId);
+        const max = p ? maxQuantity(p) : MAX_QTY; // never more than are left
+        if (found) return prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(max, l.quantity + quantity) } : l));
+        return [...prev, { key, productId, variant, quantity: Math.min(max, quantity) }];
       });
       if (!opts?.silent) setOpen(true);
     },
-    [setRaw],
+    [setRaw, byId],
   );
 
   const setQuantity = useCallback(
     (key: string, quantity: number) =>
       setRaw((prev) =>
-        quantity <= 0 ? prev.filter((l) => l.key !== key) : prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_QTY, quantity) } : l)),
+        quantity <= 0
+          ? prev.filter((l) => l.key !== key)
+          : prev.map((l) => {
+              if (l.key !== key) return l;
+              const p = byId(l.productId);
+              return { ...l, quantity: Math.min(p ? maxQuantity(p) : MAX_QTY, quantity) };
+            }),
       ),
-    [setRaw],
+    [setRaw, byId],
   );
   const remove = useCallback((key: string) => setRaw((prev) => prev.filter((l) => l.key !== key)), [setRaw]);
   const clear = useCallback(() => setRaw([]), [setRaw]);

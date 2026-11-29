@@ -75,6 +75,8 @@ export async function saveProductAction(input: Product): Promise<SaveResult> {
     category: input.category,
     collections: (input.collections ?? []).filter((c) => collections.some((x) => x.slug === c)),
     purity,
+    // how many are left: only with "Only … left", a whole number from 1 to 5
+    ...(input.availability === "low_stock" && Number.isInteger(Number(input.stockLeft)) && Number(input.stockLeft) >= 1 && Number(input.stockLeft) <= 5 ? { stockLeft: Number(input.stockLeft) } : {}),
     weightGrams: weight,
     price: price,
     availability: input.availability,

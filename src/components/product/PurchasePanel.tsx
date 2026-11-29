@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Truck, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Product } from "@/lib/data/types";
-import { availabilityLabel } from "@/lib/data/catalogue";
+import { maxQuantity, stockLabel } from "@/lib/data/catalogue";
 import { useCart, unitPrice } from "@/lib/state/cart";
 import { Button } from "@/components/ui/Button";
 import { QuantitySelector } from "@/components/cart/QuantitySelector";
@@ -68,7 +68,7 @@ export function PurchasePanel({ product }: { product: Product }) {
         </div>
         <div className="py-4">
           <dt className="eyebrow text-stone">Status</dt>
-          <dd className={cx("mt-1.5 font-display text-xl", product.availability === "low_stock" && "text-burgundy")}>{availabilityLabel[product.availability]}</dd>
+          <dd className={cx("mt-1.5 font-display text-xl", product.availability === "low_stock" && "text-burgundy")}>{stockLabel(product)}</dd>
         </div>
       </dl>
 
@@ -118,7 +118,7 @@ export function PurchasePanel({ product }: { product: Product }) {
       ) : (
         <div className="mt-8">
           <div className="flex gap-3">
-            <QuantitySelector value={qty} onChange={(n) => setQty(Math.max(1, n))} />
+            <QuantitySelector value={Math.min(qty, maxQuantity(product))} max={maxQuantity(product)} onChange={(n) => setQty(Math.max(1, Math.min(n, maxQuantity(product))))} />
             <Button id="add-to-bag" size="lg" className="h-12 flex-1" disabled={unavailable} onClick={() => commit(false)}>
               {added ? (
                 <>

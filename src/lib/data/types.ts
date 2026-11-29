@@ -40,6 +40,8 @@ export interface Product {
   price: number | null;
   compareAt?: number;
   availability: Availability;
+  /** With "low_stock": exactly how many are left (1–5), shown as "Only 3 left" and the most one order can take. */
+  stockLeft?: number;
   tagline: string;
   description: string[];
   specs: ProductSpec[];

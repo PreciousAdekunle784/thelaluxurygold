@@ -1,4 +1,5 @@
 import "server-only";
+import { maxQuantity } from "@/lib/data/catalogue";
 import { listProductRows } from "@/lib/repo/products";
 import { getSiteSettings } from "@/lib/data/site-settings";
 import type { CurrencyCode } from "@/lib/config/store";
@@ -97,7 +98,9 @@ export async function validateOrder(body: unknown, opts: { privateAccess?: boole
     .filter((l: { productId: string }) => {
       const p = getProductById(l.productId);
       return !!p && p.availability !== "out_of_stock";
-    });
+    })
+    // never more than are left (when the admin set how many, e.g. "Only 2 left")
+    .map((l: { productId: string; quantity: number }) => ({ ...l, quantity: Math.min(l.quantity, maxQuantity(getProductById(l.productId)!)) }));
   if (!cleanLines.length) errors.lines = "Your bag is empty.";
 
   if (Object.keys(errors).length) throw new ValidationError(errors);

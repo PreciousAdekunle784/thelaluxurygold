@@ -5,6 +5,7 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { Price } from "@/components/product/Price";
 import { useCart, type ResolvedLine } from "@/lib/state/cart";
 import { QuantitySelector } from "./QuantitySelector";
+import { maxQuantity } from "@/lib/data/catalogue";
 import { productHref } from "@/lib/links";
 
 export function CartLineItem({ line, onNavigate, large }: { line: ResolvedLine; onNavigate?: () => void; large?: boolean }) {
@@ -29,7 +30,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: ResolvedLine; 
           <Price amount={line.lineTotal} className="shrink-0 text-sm" />
         </div>
         <div className="mt-auto flex items-center justify-between pt-3">
-          <QuantitySelector size="sm" value={line.quantity} min={1} onChange={(n) => setQuantity(line.key, n)} label={`Quantity for ${p.name}`} />
+          <QuantitySelector size="sm" value={line.quantity} min={1} max={maxQuantity(p)} onChange={(n) => setQuantity(line.key, n)} label={`Quantity for ${p.name}`} />
           <button type="button" onClick={() => remove(line.key)} className="text-[0.68rem] uppercase tracking-[0.18em] text-stone underline-offset-4 hover:text-ink hover:underline">
             Remove
           </button>

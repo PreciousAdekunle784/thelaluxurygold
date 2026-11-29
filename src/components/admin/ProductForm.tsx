@@ -231,9 +231,21 @@ export function ProductForm({ initial, archived = false, library, categories }: 
                 <input className="field-boxed" inputMode="decimal" value={p.weightGrams ?? ""} onChange={(e) => set("weightGrams", e.target.value === "" ? undefined : (e.target.value.replace(/[^\d.]/g, "") as unknown as number))} placeholder="Optional" />
               </Field>
               <Field label="Availability" error={errors.availability}>
-                <select className="field-boxed" value={p.availability} onChange={(e) => set("availability", e.target.value as Product["availability"])}>
+                <select
+                  className="field-boxed"
+                  value={p.availability === "low_stock" && p.stockLeft ? `low_stock:${p.stockLeft}` : p.availability}
+                  onChange={(e) => {
+                    const [availability, left] = e.target.value.split(":");
+                    setP((x) => ({ ...x, availability: availability as Product["availability"], stockLeft: left ? Number(left) : undefined }));
+                  }}
+                >
                   <option value="in_stock">In stock</option>
                   <option value="low_stock">Only a few left</option>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={`low_stock:${n}`}>
+                      Only {n} left
+                    </option>
+                  ))}
                   <option value="made_to_order">Made to order</option>
                   <option value="out_of_stock">Unavailable (cannot be ordered)</option>
                 </select>

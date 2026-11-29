@@ -6,7 +6,7 @@ import { Card, Empty, PageHeader, Table, Tabs, adminBtnPrimary } from "@/compone
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { listProductRows } from "@/lib/repo/products";
-import { availabilityLabel } from "@/lib/data/catalogue";
+import { stockLabel } from "@/lib/data/catalogue";
 import { findCategory } from "@/lib/data/categories";
 import { readCategories } from "@/lib/repo/categories";
 import { formatMoney } from "@/lib/format";
@@ -56,7 +56,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
               <td className="px-4 py-2.5">{findCategory(categories, p.category)?.name ?? p.category}</td>
               <td className="px-4 py-2.5">{p.purity ?? "—"}</td>
               <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{p.price == null ? "On request" : formatMoney(p.price)}</td>
-              <td className="whitespace-nowrap px-4 py-2.5">{availabilityLabel[p.availability]}</td>
+              <td className="whitespace-nowrap px-4 py-2.5">{stockLabel(p)}</td>
               <td className="whitespace-nowrap px-4 py-2.5 text-xs text-stone">{formatDateTime(updatedAt)}</td>
               <td className="px-4 py-2.5 text-right"><ProductRowActions id={p.id} slug={p.slug} archived={archived} /></td>
             </tr>
