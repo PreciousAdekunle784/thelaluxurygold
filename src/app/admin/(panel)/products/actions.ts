@@ -32,7 +32,8 @@ function refreshStore(slug?: string) {
   if (slug) revalidatePath(`/product/${slug}`);
 }
 
-export async function saveProductAction(input: Product): Promise<SaveResult> {
+/** `hidden`: a NEW product is created hidden from the store (bulk upload: published after review). */
+export async function saveProductAction(input: Product, opts: { hidden?: boolean } = {}): Promise<SaveResult> {
   await requireAdmin();
   const f: Record<string, string> = {};
   const str = (v: unknown, n = 300) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -97,6 +98,7 @@ export async function saveProductAction(input: Product): Promise<SaveResult> {
   };
   if (!product.variants?.length) delete product.variants;
   await saveProduct(product);
+  if (!existing && opts.hidden) await setArchived(id, true); // before the store refresh, so it never shows
   refreshStore(existing && existing.product.slug !== slug ? existing.product.slug : slug);
   if (existing && existing.product.slug !== slug) revalidatePath(`/product/${slug}`);
   return { ok: true, id, slug };
