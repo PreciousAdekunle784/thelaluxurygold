@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { categoryCover, collections, findCategory, getCollection } from "@/lib/data/categories";
+import { categoryCover, findCategory, getCollection } from "@/lib/data/categories";
 import { getCategories } from "@/lib/data/site-settings";
 import { getCatalogue } from "@/lib/data/store-catalogue";
 import { media } from "@/lib/data/media";
@@ -11,10 +11,6 @@ import { ShopSkeleton } from "@/components/shop/ShopSkeleton";
 import { MediaImage } from "@/components/ui/MediaImage";
 import type { CategorySlug } from "@/lib/data/types";
 
-export async function generateStaticParams() {
-  const categories = await getCategories();
-  return [...categories.filter((c) => c.slug !== "gold-bars").map((c) => ({ slug: c.slug })), ...collections.map((c) => ({ slug: c.slug }))];
-}
 
 async function resolve(slug: string) {
   const category = findCategory(await getCategories(), slug);

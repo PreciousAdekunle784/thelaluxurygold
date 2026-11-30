@@ -113,7 +113,11 @@ const strip = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '');
     await anon.waitForTimeout(800);
     const pub = await anon.request.get(BASE + `/product/${SLUG}`);
     console.log(`      (first request after the change: ${first.status()})`);
-    ok('public product URL of a private piece is 404', pub.status() === 404, String(pub.status()));
+    // Shop pages are rendered per visit and stream, so "not found" may arrive with status 200; it then carries
+    // noindex and shows the not-found page (Next.js streaming behaviour). Either way nothing of the piece leaks.
+    const pubBody = await pub.text();
+    const notFound = pub.status() === 404 || (/moved on/i.test(pubBody) && /name="robots" content="noindex"/.test(pubBody));
+    ok('public product URL of a private piece is not found (and not indexed)', notFound && !pubBody.includes(NAME), String(pub.status()));
     for (const u of ['/', '/shop', '/new-arrivals', '/collections/earrings', '/collections/everyday-gold', '/fine-jewellery', '/product/classic-gold-hoops', '/sitemap.xml', '/collections']) {
       const res = await anon.request.get(BASE + u);
       const html = await res.text();

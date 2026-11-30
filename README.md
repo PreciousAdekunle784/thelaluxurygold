@@ -267,7 +267,13 @@ re-validated and recalculated on the server. **No payment is ever simulated.**
 
 The site is tuned for slow mobile connections. On a simulated 1.6 Mbps / 300 ms network with a 4× slower CPU, the main content appears in about **1.5–1.7 s** on every storefront page. Admin page changes show a placeholder within about **0.1 s**, and the content arrives in under a second. How:
 
-* Storefront pages are prerendered and served from the CDN.
+* Storefront pages are rendered when visited (`src/app/(store)/layout.tsx` calls `connection()`), not stored in
+  Vercel's metered ISR cache: prebuilding every product page at each deploy, and marking every page stale on each product
+  save, used up the ISR allowance. The data behind the pages (catalogue, settings, categories) is cached in server memory
+  with `"use cache"` and refreshed by tag when the admin saves, so a page renders in well under 100 ms without a
+  database query. The browser gets a trimmed catalogue (no long descriptions or specifications, at most two photos per
+  piece); product pages get the full product. Product cards prefetch on hover/touch rather than on scroll.
+  A missing piece streams the not-found page with status 200 and `noindex` (Next.js streaming behaviour).
 * The shop and collection grids arrive as ready-made HTML, so products appear before JavaScript loads.
 * Hero and scroll animations are pure CSS. The headline animates in on first paint, and the animation library loads in the background (`LazyMotion`).
 * Fonts are trimmed to the weights in use (Cormorant 400/500, Corinthia 700, Manrope).

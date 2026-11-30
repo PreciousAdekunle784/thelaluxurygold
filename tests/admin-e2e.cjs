@@ -147,9 +147,10 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
   await a.click('button:has-text("Hide from store")');
   await a.waitForSelector('text=This product is hidden from the store.', { timeout: 20000 });
   // The first request after a change may still be served from cache while it refreshes.
-  let hidden = await s.goto(BASE + '/product/test-admin-ring');
-  if (hidden.status() !== 404) hidden = await s.goto(BASE + '/product/test-admin-ring');
-  ok('hidden product is removed from store (404)', hidden.status() === 404);
+  // (shop pages stream: "not found" may come with status 200 plus noindex — Next.js streaming behaviour)
+  const hidden = await s.goto(BASE + '/product/test-admin-ring');
+  const hiddenHtml = await s.content();
+  ok('hidden product is removed from store (not found, not indexed)', hidden.status() === 404 || (/moved on/i.test(hiddenHtml) && /name="robots" content="noindex"/.test(hiddenHtml)), String(hidden.status()));
   const orderHidden = await s.request.post(BASE + '/api/orders', { data: { customer: { email: 'x@example.com', phone: '+971500000000', firstName: 'X', lastName: 'Y' }, shipping: { address1: 'a', city: 'Dubai', country: 'AE' }, shippingMethodId: 'uae-delivery', paymentMethod: 'order-request', lines: [{ productId: newId, quantity: 1 }] } });
   ok('hidden product cannot be ordered', orderHidden.status() === 422);
   a.once('dialog', (d) => d.accept());

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag, updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin";
 import { categoryHref, collections, DEFAULT_CATEGORIES } from "@/lib/data/categories";
 import { getMediaState } from "@/lib/repo/misc";
@@ -19,7 +19,6 @@ function publish(slug: string, productsMoved = false) {
   if (productsMoved) {
     updateTag(CATALOGUE_TAG);
     revalidateTag(CATALOGUE_TAG, { expire: 0 });
-    revalidatePath("/", "layout");
   }
 }
 

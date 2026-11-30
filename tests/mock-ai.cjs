@@ -25,7 +25,10 @@ function answer(text) {
     return { is_jewellery: true, kind, visible_features: 'teardrop drop on a fine chain', name: 'Maison Signet Ring' }; // an existing product's name
   }
   const taken = (/already suggested\. Do not use any of them[^:]*: ([^\n]*)/.exec(text)?.[1] || '').toLowerCase();
-  const name = POOL.find((n) => !taken.includes(n.toLowerCase()) && !taken.includes(n.split(' ')[0].toLowerCase())) || 'Unused Pendant';
+  // after the fixed pool, made-up name-words (so big batches always get new names, like the real models)
+  const syllables = ['Ar', 'Bel', 'Cal', 'Dor', 'El', 'Fen', 'Gal', 'Hel', 'Il', 'Jor', 'Kal', 'Lun', 'Mir', 'Nor', 'Or', 'Pel'];
+  const extra = syllables.flatMap((x) => ['ia', 'ena', 'ora', 'ine'].map((y) => `${x}${y} Pendant`));
+  const name = [...POOL, ...extra].find((n) => !taken.includes(n.toLowerCase()) && !taken.includes(n.split(' ')[0].toLowerCase())) || 'Unused Pendant';
   return { is_jewellery: true, kind, visible_features: 'teardrop drop on a fine cable chain', name };
 }
 

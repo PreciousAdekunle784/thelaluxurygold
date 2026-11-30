@@ -6,6 +6,6 @@ import { SETTINGS_TAG } from "@/lib/data/site-settings";
 export function publishSettings(...paths: string[]) {
   updateTag(SETTINGS_TAG);
   revalidateTag(SETTINGS_TAG, { expire: 0 });
-  revalidatePath("/", "layout");
-  for (const p of paths) revalidatePath(p);
+  // store pages are rendered per visit; only admin pages need their cached view refreshed
+  for (const p of paths) if (p.startsWith("/admin")) revalidatePath(p);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus, Check } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
@@ -22,6 +23,9 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
   const variant = product.variants?.[0];
   const unavailable = product.availability === "out_of_stock";
   const href = productHref(product);
+  const router = useRouter();
+  // prefetch on intent (hover, focus, touch) instead of every card that scrolls into view
+  const prefetchOnIntent = () => router.prefetch(href);
 
   const doAdd = (value?: string) => {
     add(product.id, 1, variant && value ? { name: variant.name, value } : undefined);
@@ -31,9 +35,9 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
   };
 
   return (
-    <article className="card-lift group/card relative flex flex-col" onPointerEnter={(e) => e.pointerType === "mouse" && setHoverReady(true)} onFocus={() => setHoverReady(true)}>
+    <article className="card-lift group/card relative flex flex-col" onPointerEnter={(e) => { if (e.pointerType === "mouse") setHoverReady(true); prefetchOnIntent(); }} onFocus={() => { setHoverReady(true); prefetchOnIntent(); }} onTouchStart={prefetchOnIntent}>
       <div className="relative">
-      <Link href={href} className="relative block aspect-[4/5] overflow-hidden bg-sand" aria-label={product.name}>
+      <Link href={href} prefetch={false} className="relative block aspect-[4/5] overflow-hidden bg-sand" aria-label={product.name}>
         <MediaImage
           mediaKey={product.images[0].media}
           alt={product.images[0].alt}
@@ -119,7 +123,7 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
         </div>
       </div>
 
-      <Link href={href} className="mt-4 flex flex-col gap-1.5 md:mt-5">
+      <Link href={href} prefetch={false} className="mt-4 flex flex-col gap-1.5 md:mt-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-[1.15rem] leading-tight md:text-[1.35rem]">{product.name}</h3>
         </div>

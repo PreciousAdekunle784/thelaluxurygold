@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag, revalidatePath, revalidateTag } from "next/cache";
+import { updateTag, revalidateTag } from "next/cache";
 import { imageForAnalysis, processUpload, sniffImageType, UnreadableImageError, WatermarkError } from "@/lib/server/images";
 import { KIND_CATEGORY, KIND_LABEL, PIECE_KINDS, suggestProductName, type PieceKind } from "@/lib/server/ai-naming";
 import { listProductRows } from "@/lib/repo/products";
@@ -23,13 +23,11 @@ const variantNames: ProductVariant["name"][] = ["Ring size", "Chain length", "Br
 
 export type SaveResult = { ok: true; id: string; slug: string } | { ok: false; error: string; fields?: Record<string, string> };
 
-function refreshStore(slug?: string) {
+/** Refresh the cached catalogue (store pages are rendered per visit, so the next visitor sees the change). */
+function refreshStore(_slug?: string) {
+  void _slug;
   updateTag(CATALOGUE_TAG);
-  // Also expire every cached store page immediately (no stale-while-revalidate),
-  // so hidden/deleted products disappear for the very next visitor.
-  revalidateTag(CATALOGUE_TAG, { expire: 0 });
-  revalidatePath("/", "layout");
-  if (slug) revalidatePath(`/product/${slug}`);
+  revalidateTag(CATALOGUE_TAG, { expire: 0 }); // no stale-while-revalidate: hidden/deleted products go at once
 }
 
 /** `hidden`: a NEW product is created hidden from the store (bulk upload: published after review). */
@@ -100,7 +98,6 @@ export async function saveProductAction(input: Product, opts: { hidden?: boolean
   await saveProduct(product);
   if (!existing && opts.hidden) await setArchived(id, true); // before the store refresh, so it never shows
   refreshStore(existing && existing.product.slug !== slug ? existing.product.slug : slug);
-  if (existing && existing.product.slug !== slug) revalidatePath(`/product/${slug}`);
   return { ok: true, id, slug };
 }
 
