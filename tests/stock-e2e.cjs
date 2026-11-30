@@ -35,6 +35,7 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     ok('the admin product list shows it', (await a.locator('main').innerText()).includes('Only 2 left'));
 
     await shop.goto(BASE + '/product/maison-signet-ring', { waitUntil: 'load' });
+    await shop.locator('main h1').first().waitFor();
     await shop.waitForTimeout(600);
     const panel = (await shop.locator('main').innerText()).replace(/\s+/g, ' ').split(/YOU MAY ALSO LOVE/i)[0];
     ok('the product page shows "Only 2 left"', /STATUS Only 2 left/i.test(panel), panel.match(/STATUS.{0,20}/i)?.[0]);
@@ -67,6 +68,7 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     await avail().selectOption('low_stock');
     await save();
     await shop.goto(BASE + '/product/maison-signet-ring', { waitUntil: 'load' });
+    await shop.locator('main h1').first().waitFor();
     ok('"Only a few left" still works', /STATUS Only a few left/i.test((await shop.locator('main').innerText()).replace(/\s+/g, ' ')));
 
     await avail().selectOption(original);

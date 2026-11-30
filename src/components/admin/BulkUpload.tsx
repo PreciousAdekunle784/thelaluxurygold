@@ -113,10 +113,16 @@ export function BulkUpload({ categories, aiAvailable }: { categories: Category[]
         taken.current.delete(key);
         const others = () => [...new Set([...itemsRef.current.filter((i) => i.key !== key && i.name).map((i) => i.name), ...[...taken.current].filter(([k]) => k !== key).map(([, n]) => n)])];
         const fail = { ok: false as const, error: "No name could be suggested. Type it yourself." };
-        const ask = (alone = false) => {
-          const call = (alone ? Promise.resolve() : gate.current).then(() => suggestNameAction({ media: photo, previous: others() })).catch(() => fail);
+        const ask = async (alone = false) => {
+          if (!alone) await gate.current; // a retry running alone holds new suggestions back
+          // only a request actually sent counts as "in progress" (one waiting at the gate must not be waited for)
+          const call = suggestNameAction({ media: photo, previous: others() }).catch(() => fail);
           inflight.current.set(key, call);
-          return call.finally(() => inflight.current.delete(key));
+          try {
+            return await call;
+          } finally {
+            inflight.current.delete(key);
+          }
         };
         let res = await ask();
         // A name another piece in this batch got in the meantime (two suggestions run side by side). Retry ALONE:

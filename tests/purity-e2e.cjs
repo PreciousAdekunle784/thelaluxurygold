@@ -33,6 +33,7 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     ok('a piece can be saved with no purity', (await purity().inputValue()) === '');
 
     await shop.goto(BASE + '/product/maison-signet-ring', { waitUntil: 'load' });
+    await shop.locator('main h1').first().waitFor(); // shop pages stream: wait for the product itself
     const panel = (await shop.locator('main').innerText()).replace(/\s+/g, ' ').split(/YOU MAY ALSO LOVE/i)[0]; // the piece itself, not related pieces
     ok('the product page shows no purity', !/\b(18K|21K|22K|24K) gold\b/i.test(panel) && /PURITY —/i.test(panel) && !/purity stated for every piece/i.test(panel), panel.slice(0, 160));
     ok('the page title has no purity', !/gold/i.test(await shop.title()) || !/\d{2}K/i.test(await shop.title()), await shop.title());
@@ -51,6 +52,7 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     await purity().selectOption(original || '21K');
     await save();
     await shop.goto(BASE + '/product/maison-signet-ring', { waitUntil: 'load' });
+    await shop.locator('main h1').first().waitFor();
     ok('a purity can be set again', new RegExp(`${original || '21K'} gold`, 'i').test(await shop.locator('main').innerText()));
     ok('no page errors', errors.length === 0, errors.join(' | '));
   } catch (e) {
