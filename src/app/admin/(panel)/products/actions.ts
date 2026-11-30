@@ -215,7 +215,7 @@ async function photoFor(key: string): Promise<Buffer | null> {
 export async function suggestNameAction(input: { media: string; previous?: string[]; kind?: string }): Promise<NameSuggestionResult> {
   await requireAdmin();
   const key = String(input.media ?? "").slice(0, 120);
-  const previous = (Array.isArray(input.previous) ? input.previous : []).map((n) => String(n).trim().slice(0, 40)).filter(Boolean).slice(-30);
+  const previous = (Array.isArray(input.previous) ? input.previous : []).map((n) => String(n).trim().slice(0, 40)).filter(Boolean).slice(-500); // a whole bulk batch, not just the last few
   const kind = PIECE_KINDS.includes(input.kind as PieceKind) ? (input.kind as PieceKind) : undefined;
 
   const photo = await photoFor(key);

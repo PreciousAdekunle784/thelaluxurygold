@@ -104,6 +104,8 @@ export function BulkUpload({ categories, aiAvailable }: { categories: Category[]
 
   // names given out in this batch, recorded at once (two suggestions can be in progress at the same time)
   const taken = useRef(new Map<number, string>());
+  const inflight = useRef(new Map<number, Promise<unknown>>());
+  const gate = useRef<Promise<void>>(Promise.resolve());
   const suggest = useCallback(
     (key: number, photo: string) =>
       namer(async () => {
@@ -111,11 +113,31 @@ export function BulkUpload({ categories, aiAvailable }: { categories: Category[]
         taken.current.delete(key);
         const others = () => [...new Set([...itemsRef.current.filter((i) => i.key !== key && i.name).map((i) => i.name), ...[...taken.current].filter(([k]) => k !== key).map(([, n]) => n)])];
         const fail = { ok: false as const, error: "No name could be suggested. Type it yourself." };
-        let res = await suggestNameAction({ media: photo, previous: others() }).catch(() => fail);
-        // a name another piece in this batch got in the meantime: ask again
+        const ask = (alone = false) => {
+          const call = (alone ? Promise.resolve() : gate.current).then(() => suggestNameAction({ media: photo, previous: others() })).catch(() => fail);
+          inflight.current.set(key, call);
+          return call.finally(() => inflight.current.delete(key));
+        };
+        let res = await ask();
+        // A name another piece in this batch got in the meantime (two suggestions run side by side). Retry ALONE:
+        // hold back new suggestions, wait for the ones in progress, then ask with every name given out so far.
         const clashes = (r: typeof res) => r.ok && others().some((x) => x.toLowerCase() === r.name.toLowerCase());
-        for (let n = 0; n < 2 && clashes(res); n++) res = await suggestNameAction({ media: photo, previous: others() }).catch(() => fail);
+        if (clashes(res)) {
+          let release = () => {};
+          const before = gate.current;
+          gate.current = new Promise<void>((r) => (release = r));
+          try {
+            await before;
+            for (let n = 0; n < 3 && clashes(res); n++) {
+              await Promise.allSettled([...inflight.current].filter(([k]) => k !== key).map(([, p]) => p));
+              res = await ask(true);
+            }
+          } finally {
+            release();
+          }
+        }
         if (!res.ok) return patch(key, { nameStatus: "error", nameError: res.error });
+        if (clashes(res)) return patch(key, { nameStatus: "error", nameError: "Another piece in this batch already has the suggested name. Type a name, or ask again." });
         taken.current.set(key, res.name);
         patch(key, (i) => ({
           nameStatus: "ready",
