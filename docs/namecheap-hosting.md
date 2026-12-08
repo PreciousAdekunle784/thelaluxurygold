@@ -118,7 +118,11 @@ deploying on every push.
 * **Roll back**: GitHub → Actions → open an earlier successful "Deploy to Namecheap" run → **Re-run all jobs**.
   Or over SSH: `cd ~/laluxurygold && ln -sfn releases/<older> current && touch tmp/restart.txt`.
 * **Logs**: cPanel → Setup Node.js App shows the app's log file path. `~/laluxurygold/stderr.log` is the usual place.
-* **Health check**: `https://www.laluxurygoldworld.com/api/health` answers `{"ok":true,"database":"ok",…}`.
+* **Health check**: `https://www.laluxurygoldworld.com/api/health` answers
+  `{"ok":true,"database":"ok","store":"supabase","admin":"set",…}`. If `admin` says `missing`, or the site won't start
+  with "DATABASE_URL is not set" in its log, the app isn't getting its environment variables. In Setup Node.js App, edit
+  the app, check that each variable is listed, click **Save** at the top, then **Restart**. (For local testing without a
+  database, `LLG_ALLOW_LOCAL_DB=1` lets the self-hosted build use a local file.)
 * **Resized photos** are kept in `~/laluxurygold/cache/img`. They can be deleted at any time and are made again on demand.
 * **"Resource limit reached" or 503 errors** mean the plan's memory or CPU limit was hit. Usually this is brief, during
   a large bulk upload. If it happens often, upgrade the plan or move to a Namecheap VPS. The same release runs there unchanged.

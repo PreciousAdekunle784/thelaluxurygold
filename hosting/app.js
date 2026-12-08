@@ -25,6 +25,16 @@ if (!fs.existsSync(path.join(release, "server.js"))) {
   throw new Error(`No release found at ${release}. Run the "Deploy to Namecheap" workflow on GitHub first.`);
 }
 
+// Without DATABASE_URL the site would quietly use a small local database file holding only the starter catalogue
+// (and orders would be saved there). Refuse to start instead, with the fix in the app's log.
+if (!process.env.DATABASE_URL && process.env.LLG_ALLOW_LOCAL_DB !== "1") {
+  throw new Error(
+    "DATABASE_URL is not set, so the site would show the starter catalogue instead of your products. " +
+      "In cPanel → Setup Node.js App, edit the app, add the DATABASE_URL environment variable (Supabase → Connect → " +
+      "Transaction pooler), click Save, then Restart.",
+  );
+}
+
 process.env.NODE_ENV = "production";
 // Which release is running, for /api/health (the release folder is named after its git commit).
 process.env.LLG_RELEASE = path.basename(fs.realpathSync(release));
