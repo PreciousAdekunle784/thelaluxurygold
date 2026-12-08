@@ -29,9 +29,13 @@ const nextConfig: NextConfig = {
   // (file names are stable, so a week plus background revalidation is a safe balance).
   async headers() {
     const longCache = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }];
+    // On our own hosting, LiteSpeed (the host's web server) keeps a copy of these files and serves them itself,
+    // so they never queue behind the site's Node.js process. Their names change whenever their content does.
+    const liteSpeed = (seconds: number) => (selfHosted ? [{ key: "X-LiteSpeed-Cache-Control", value: `public,max-age=${seconds}` }] : []);
     return [
-      { source: "/videos/:path*", headers: longCache },
-      { source: "/images/:path*", headers: longCache },
+      { source: "/videos/:path*", headers: [...longCache, ...liteSpeed(604800)] },
+      { source: "/images/:path*", headers: [...longCache, ...liteSpeed(604800)] },
+      ...(selfHosted ? [{ source: "/_next/static/:path*", headers: liteSpeed(31536000) }] : []),
     ];
   },
   // The returns & exchanges page was removed; send old links and bookmarks to the homepage.

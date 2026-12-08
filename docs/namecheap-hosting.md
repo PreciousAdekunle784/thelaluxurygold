@@ -75,6 +75,7 @@ GitHub → this repository → **Settings** → **Secrets and variables** → **
 | `NAMECHEAP_SITE_URL` | `https://new.laluxurygoldworld.com` (only ever an address that reaches the Namecheap copy) |
 
 Optional variables: `NAMECHEAP_SSH_PORT` (default `21098`), `NAMECHEAP_APP_DIR` (default `laluxurygold`),
+`NAMECHEAP_DOMAIN` (default `laluxurygoldworld.com`),
 `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_NGN_PER_USD`, `NEXT_PUBLIC_STORE_TIME_ZONE`. These public settings are built
 into the pages, so they belong here rather than in cPanel.
 
@@ -86,7 +87,8 @@ GitHub → **Actions** → **Deploy to Namecheap** → **Run workflow**. A deplo
 2. uploads it into `laluxurygold/releases/<version>`;
 3. checks that the server can run it (Node.js version, photo library);
 4. switches `laluxurygold/current` to the new version and restarts the app;
-5. opens `NAMECHEAP_SITE_URL/api/health`, and puts the previous version back if the new one doesn't answer.
+5. opens `https://www.laluxurygoldworld.com/api/health` (and `NAMECHEAP_SITE_URL`, if set), and puts the previous
+   version back if the new one doesn't answer at either.
 
 If any step fails, the site that was already live stays live.
 
@@ -103,7 +105,7 @@ From now on every push to `main` deploys to both Vercel and Namecheap, until Ver
    * add **A** `@` → your hosting IP, and **CNAME** `www` → `laluxurygoldworld.com`.
 3. Within an hour or so, cPanel → SSL/TLS Status → **Run AutoSSL** for `laluxurygoldworld.com` and `www.laluxurygoldworld.com`.
 4. cPanel → Domains → turn on **Force HTTPS Redirect** for the domain.
-5. In GitHub, change the `NAMECHEAP_SITE_URL` variable to `https://www.laluxurygoldworld.com`.
+5. In GitHub, delete the `NAMECHEAP_SITE_URL` variable (the deploy always checks `https://www.laluxurygoldworld.com`).
 
 DNS changes reach everyone within a few hours. Vercel keeps serving anyone not yet switched, so nobody sees an outage.
 
@@ -136,5 +138,9 @@ deploying on every push.
   cached catalogue. All copies show the change at once.
 * `src/app/img/route.ts`: with no CDN in front, resized photos are kept on disk (`IMG_CACHE_DIR`), so each size is
   made only once.
+* **LiteSpeed cache**: photos, scripts, fonts and videos carry an `X-LiteSpeed-Cache-Control` header, and each deploy
+  adds `CacheLookup on` to the domain folder's `.htaccess` (once, keeping a copy as `.htaccess.before-llg-cache`). After
+  the first request, the web server answers those files itself without waking the site. Pages are never kept. To clear
+  it: cPanel → LiteSpeed Web Cache Manager → Flush All (or a new deploy, since script names change).
 * `scripts/build-hosting.mjs`: builds and assembles `dist/hosting/` (`app.js` plus `release/`).
 * `hosting/check.cjs`: the pre-switch server check.

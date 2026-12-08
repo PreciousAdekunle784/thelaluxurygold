@@ -85,6 +85,8 @@ export async function GET(req: NextRequest) {
         "Content-Type": "image/webp",
         "Content-Length": String(out.length),
         "X-Image-Cache": hit ? "HIT" : "MISS",
+        // Lets LiteSpeed (on our own hosting) serve repeat requests itself, without asking the site again.
+        "X-LiteSpeed-Cache-Control": `public,max-age=${longLived ? 31536000 : 604800}`,
         "Cache-Control": longLived
           ? "public, max-age=31536000, s-maxage=31536000, immutable"
           : "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000",

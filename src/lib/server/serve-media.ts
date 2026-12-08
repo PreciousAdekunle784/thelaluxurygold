@@ -32,6 +32,8 @@ export async function serveMedia(id: string, cache: "immutable" | "short") {
       // The versioned address (/media/<id>/<revision>) never changes content, so browsers and the CDN may keep it.
       // The bare /media/<id> address changes when the watermark revision does, so it is only cached briefly.
       "Cache-Control": cache === "immutable" ? "public, max-age=31536000, s-maxage=31536000, immutable" : "public, max-age=3600, s-maxage=3600",
+      // Lets LiteSpeed (on our own hosting) serve repeat requests itself.
+      "X-LiteSpeed-Cache-Control": `public,max-age=${cache === "immutable" ? 31536000 : 3600}`,
     },
   });
 }

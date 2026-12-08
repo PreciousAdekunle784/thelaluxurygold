@@ -3,8 +3,9 @@
 # Does nothing until the hosting details are saved in GitHub → Settings → Secrets and variables → Actions:
 #   variables: NAMECHEAP_HOST (the server name, e.g. server123.web-hosting.com), NAMECHEAP_USER (the cPanel user name)
 #   optional:  NAMECHEAP_SSH_PORT (default 21098), NAMECHEAP_APP_DIR (default laluxurygold),
-#              NAMECHEAP_SITE_URL (an address that reaches the Namecheap copy: checked after each deploy, and the
-#              previous release is put back automatically if the new one doesn't answer)
+#              NAMECHEAP_DOMAIN (default laluxurygoldworld.com: https://www.<domain> is checked after each deploy, and
+#              the previous release is put back automatically if the new one doesn't answer),
+#              NAMECHEAP_SITE_URL (another address to check as well, e.g. a temporary one before the domain moves)
 #   secrets:   NAMECHEAP_SSH_KEY (private key authorised in cPanel → SSH Access), NAMECHEAP_SSH_PASSPHRASE (if it has one)
 #   optional:  DATABASE_URL (so the sitemap is built from the live catalogue rather than refreshed within the hour)
 name: Deploy to Namecheap
@@ -29,6 +30,7 @@ jobs:
       SSH_USER: ${{ vars.NAMECHEAP_USER }}
       APP_DIR: ${{ vars.NAMECHEAP_APP_DIR || 'laluxurygold' }}
       SITE_URL: ${{ vars.NAMECHEAP_SITE_URL }}
+      DOMAIN: ${{ vars.NAMECHEAP_DOMAIN || 'laluxurygoldworld.com' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -84,7 +86,7 @@ jobs:
 
       - name: Check the server can run it, then switch over
         run: |
-          ssh hosting bash -s -- "$APP_DIR" "$REL" <<'EOF'
+          ssh hosting bash -s -- "$APP_DIR" "$REL" "$DOMAIN" <<'EOF'
           set -euo pipefail
           cd "$HOME/$1"
           # The Node.js that cPanel → Setup Node.js App runs the site with.
@@ -94,6 +96,14 @@ jobs:
           [ -L current ] && readlink current > previous-release || true
           touch "releases/$2" # newest first when old releases are pruned below
           ln -sfn "releases/$2" current.new && mv -Tf current.new current
+          # Turn on LiteSpeed's cache for the site's folder (once). The site marks which responses it may keep
+          # (photos, scripts, fonts) with X-LiteSpeed-Cache-Control; pages are never kept.
+          DOCROOT="$(uapi --output=json DomainInfo single_domain_data domain="$3" 2>/dev/null | grep -o '"documentroot":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)"
+          if [ -n "$DOCROOT" ] && [ -f "$DOCROOT/.htaccess" ] && ! grep -q "BEGIN LLG LiteSpeed cache" "$DOCROOT/.htaccess"; then
+            cp "$DOCROOT/.htaccess" "$DOCROOT/.htaccess.before-llg-cache"
+            { printf '# BEGIN LLG LiteSpeed cache\n<IfModule LiteSpeed>\nCacheLookup on\n</IfModule>\n# END LLG LiteSpeed cache\n\n'; cat "$DOCROOT/.htaccess.before-llg-cache"; } > "$DOCROOT/.htaccess"
+            echo "LiteSpeed cache turned on in $DOCROOT/.htaccess"
+          fi
           mkdir -p tmp && touch tmp/restart.txt
           command -v cloudlinux-selector >/dev/null && cloudlinux-selector restart --json --interpreter nodejs --app-root "$1" >/dev/null 2>&1 || true
           # Keep the three newest releases, for rolling back.
@@ -102,14 +112,17 @@ jobs:
           EOF
 
       - name: Confirm the site answers (rolls back if not)
-        if: ${{ env.SITE_URL != '' }}
         run: |
+          # The site's main address, plus NAMECHEAP_SITE_URL if it names another (e.g. a temporary one).
+          urls="https://www.$DOMAIN"; [ -n "$SITE_URL" ] && [ "$SITE_URL" != "$urls" ] && urls="$urls $SITE_URL"
           for i in $(seq 1 30); do
-            body="$(curl -sS -m 30 "$SITE_URL/api/health" || true)"
-            if printf '%s' "$body" | grep -q '"ok":true' && printf '%s' "$body" | grep -q "\"release\":\"$REL\""; then echo "Live: $body"; exit 0; fi
+            for u in $urls; do
+              body="$(curl -sS -m 30 "$u/api/health" || true)"
+              if printf '%s' "$body" | grep -q '"ok":true' && printf '%s' "$body" | grep -q "\"release\":\"$REL\""; then echo "Live at $u: $body"; exit 0; fi
+            done
             sleep 6
           done
-          echo "::error::The new release did not answer at $SITE_URL/api/health (last answer: ${body:-none}). Putting the previous release back."
+          echo "::error::The new release did not answer at /api/health on $urls (last answer: ${body:-none}). Putting the previous release back."
           ssh hosting bash -s -- "$APP_DIR" <<'EOF'
           cd "$HOME/$1"
           if [ -s previous-release ]; then ln -sfn "$(cat previous-release)" current.new && mv -Tf current.new current && touch tmp/restart.txt; echo "Back on $(readlink current)"; fi
