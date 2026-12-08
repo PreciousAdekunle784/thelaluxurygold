@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "tests/**",
     "tools/**",
     "scripts/**",
+    "hosting/**",
+    "dist/**",
   ]),
 ]);
 

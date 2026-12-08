@@ -1,0 +1,117 @@
+# Builds the site and sends it to the Namecheap hosting on every push to main (see docs/namecheap-hosting.md).
+#
+# Does nothing until the hosting details are saved in GitHub → Settings → Secrets and variables → Actions:
+#   variables: NAMECHEAP_HOST (the server name, e.g. server123.web-hosting.com), NAMECHEAP_USER (the cPanel user name)
+#   optional:  NAMECHEAP_SSH_PORT (default 21098), NAMECHEAP_APP_DIR (default laluxurygold),
+#              NAMECHEAP_SITE_URL (an address that reaches the Namecheap copy: checked after each deploy, and the
+#              previous release is put back automatically if the new one doesn't answer)
+#   secrets:   NAMECHEAP_SSH_KEY (private key authorised in cPanel → SSH Access), NAMECHEAP_SSH_PASSPHRASE (if it has one)
+#   optional:  DATABASE_URL (so the sitemap is built from the live catalogue rather than refreshed within the hour)
+name: Deploy to Namecheap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: namecheap-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.NAMECHEAP_HOST != '' && vars.NAMECHEAP_USER != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SSH_HOST: ${{ vars.NAMECHEAP_HOST }}
+      SSH_PORT: ${{ vars.NAMECHEAP_SSH_PORT || '21098' }}
+      SSH_USER: ${{ vars.NAMECHEAP_USER }}
+      APP_DIR: ${{ vars.NAMECHEAP_APP_DIR || 'laluxurygold' }}
+      SITE_URL: ${{ vars.NAMECHEAP_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+          NEXT_PUBLIC_NGN_PER_USD: ${{ vars.NEXT_PUBLIC_NGN_PER_USD }}
+          NEXT_PUBLIC_STORE_TIME_ZONE: ${{ vars.NEXT_PUBLIC_STORE_TIME_ZONE }}
+        run: node scripts/build-hosting.mjs
+
+      - name: Connect to the hosting
+        env:
+          KEY: ${{ secrets.NAMECHEAP_SSH_KEY }}
+          PASSPHRASE: ${{ secrets.NAMECHEAP_SSH_PASSPHRASE }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Add the NAMECHEAP_SSH_KEY secret (docs/namecheap-hosting.md, step 4)."; exit 1; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # cPanel keys usually have a passphrase; remove it from this temporary copy so the deploy runs unattended.
+          if [ -n "$PASSPHRASE" ]; then ssh-keygen -p -q -P "$PASSPHRASE" -N "" -f ~/.ssh/deploy_key; fi
+          ssh-keyscan -T 20 -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat >> ~/.ssh/config <<EOF
+          Host hosting
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          EOF
+          ssh hosting 'echo "Connected to $(hostname) as $(whoami)"'
+
+      - name: Upload the release
+        run: |
+          REL="${GITHUB_SHA::12}"
+          echo "REL=$REL" >> "$GITHUB_ENV"
+          ssh hosting "mkdir -p '$APP_DIR/releases' '$APP_DIR/tmp' '$APP_DIR/cache' && rm -rf '$APP_DIR/releases/$REL.partial'"
+          # Files that haven't changed since the live release are linked rather than sent again.
+          rsync -az --delete --link-dest="../../current/" -e ssh dist/hosting/release/ "hosting:$APP_DIR/releases/$REL.partial/"
+          rsync -az -e ssh dist/hosting/app.js "hosting:$APP_DIR/app.js"
+          ssh hosting "cd '$APP_DIR/releases' && rm -rf '$REL' && mv '$REL.partial' '$REL'"
+
+      - name: Check the server can run it, then switch over
+        run: |
+          ssh hosting bash -s -- "$APP_DIR" "$REL" <<'EOF'
+          set -euo pipefail
+          cd "$HOME/$1"
+          # The Node.js that cPanel → Setup Node.js App runs the site with.
+          NODE="$(ls -d "$HOME/nodevenv/$1"/*/bin/node 2>/dev/null | sort -V | tail -n 1 || true)"
+          [ -n "$NODE" ] || NODE="$(command -v node || true)"
+          if [ -n "$NODE" ]; then "$NODE" "releases/$2/check.cjs"; else echo "Node.js app not set up in cPanel yet: skipping the server check."; fi
+          [ -L current ] && readlink current > previous-release || true
+          touch "releases/$2" # newest first when old releases are pruned below
+          ln -sfn "releases/$2" current.new && mv -Tf current.new current
+          mkdir -p tmp && touch tmp/restart.txt
+          command -v cloudlinux-selector >/dev/null && cloudlinux-selector restart --json --interpreter nodejs --app-root "$1" >/dev/null 2>&1 || true
+          # Keep the three newest releases, for rolling back.
+          for d in $(ls -1dt releases/*/ | tail -n +4); do [ "releases/$(basename "$d")" = "$(readlink current)" ] || rm -rf "$d"; done
+          echo "Live release: $(readlink current)"
+          EOF
+
+      - name: Confirm the site answers (rolls back if not)
+        if: ${{ env.SITE_URL != '' }}
+        run: |
+          for i in $(seq 1 30); do
+            body="$(curl -sS -m 30 "$SITE_URL/api/health" || true)"
+            if printf '%s' "$body" | grep -q '"ok":true' && printf '%s' "$body" | grep -q "\"release\":\"$REL\""; then echo "Live: $body"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::The new release did not answer at $SITE_URL/api/health (last answer: ${body:-none}). Putting the previous release back."
+          ssh hosting bash -s -- "$APP_DIR" <<'EOF'
+          cd "$HOME/$1"
+          if [ -s previous-release ]; then ln -sfn "$(cat previous-release)" current.new && mv -Tf current.new current && touch tmp/restart.txt; echo "Back on $(readlink current)"; fi
+          EOF
+          exit 1

@@ -299,6 +299,20 @@ Measured with a production-sized history (360,000 visits over 90 days, 3,000 ord
 * **Live updates.** The live feed uses 4 queries instead of 5, never overlaps a slow request, backs off when the server struggles, and keeps unchanged lists as they are so nothing re-renders needlessly. Order alerts reuse one audio context (they used to create a new one per alert).
 * Uploaded images can be cached by the CDN (`s-maxage`), so thumbnails don't read the database on every view.
 
+## Hosting on Namecheap
+
+The site can also run on Namecheap shared hosting (Stellar plans) as a cPanel Node.js app, with no Vercel at all.
+GitHub builds it on every push to `main` and sends the ready-built site over SSH (`.github/workflows/deploy-namecheap.yml`).
+The workflow does nothing until the hosting details are saved in the repository settings. The full setup, the domain
+switch and rollback are in **[docs/namecheap-hosting.md](docs/namecheap-hosting.md)**.
+
+* `npm run build:hosting` builds the self-hosted version into `dist/hosting/` (`LLG_SELF_HOSTED=1`: a standalone
+  server, so Vercel builds are unaffected).
+* Several copies of the site may run at once on shared hosting. `hosting/cache-handler.cjs` keeps them in step, so a
+  product saved in the admin shows everywhere at once.
+* Resized photos are kept on disk (`IMG_CACHE_DIR`), because there is no CDN in front of the site.
+* `/api/health` reports whether the site and its database are up.
+
 ## Testing
 
 ```bash

@@ -208,7 +208,7 @@ export function ProductForm({ initial, archived = false, library, categories }: 
                 <Sparkles size={12} className="text-champagne" /> Suggest a name from the main photo
               </button>
             )}
-            <Field label="Web address" error={errors.slug} hint={`laluxurygold.com/product/${p.slug || "…"}`}>
+            <Field label="Web address" error={errors.slug} hint={`laluxurygoldworld.com/product/${p.slug || "…"}`}>
               <input className="field-boxed font-mono text-sm" value={p.slug} onChange={(e) => { setSlugTouched(true); set("slug", slugify(e.target.value)); }} />
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">

@@ -12,7 +12,7 @@ export const store = {
   tagline: "Timeless gold. Exceptional craftsmanship.",
   description:
     "LA Luxury Gold is a Dubai-based luxury jewellery house offering authentic 18K–24K gold jewellery and 24K gold bars, delivered worldwide.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://laluxurygold.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.laluxurygoldworld.com",
   location: "Dubai, United Arab Emirates",
 
 

@@ -1,6 +1,18 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
+// LLG_SELF_HOSTED=1 builds the site for our own hosting (Namecheap, see docs/namecheap-hosting.md): a standalone server
+// that runs with plain Node.js, and a cache handler that keeps the host's several processes in step. Vercel builds
+// leave it unset and stay exactly as before.
+const selfHosted = process.env.LLG_SELF_HOSTED === "1";
+
 const nextConfig: NextConfig = {
+  ...(selfHosted
+    ? {
+        output: "standalone" as const,
+        cacheHandlers: { default: path.join(process.cwd(), "hosting", "cache-handler.cjs") },
+      }
+    : {}),
   cacheComponents: true,
   // The HEIC decoder loads its own WebAssembly at runtime; keep it out of the server bundle.
   serverExternalPackages: ["heic-decode", "libheif-js"],
@@ -24,7 +36,13 @@ const nextConfig: NextConfig = {
   },
   // The returns & exchanges page was removed; send old links and bookmarks to the homepage.
   async redirects() {
-    return [{ source: "/returns", destination: "/", permanent: true }];
+    return [
+      { source: "/returns", destination: "/", permanent: true },
+      // On our own hosting, send the bare domain to www (on Vercel the domain settings did this).
+      ...(selfHosted
+        ? [{ source: "/:path*", has: [{ type: "host" as const, value: "laluxurygoldworld.com" }], destination: "https://www.laluxurygoldworld.com/:path*", permanent: true }]
+        : []),
+    ];
   },
   images: {
     // Sizes are made by the site's own /img route (src/app/img/route.ts), not Vercel's metered Image Optimization,
