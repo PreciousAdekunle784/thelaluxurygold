@@ -80,6 +80,7 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     const r = await shop.goto(BASE + '/product/' + slug1, { waitUntil: 'load' });
     ok('hidden products are not on the store', r.status() === 404 || /not found/i.test(await shop.title()));
     await a.goto(BASE + '/admin/products?view=archived', { waitUntil: 'load' });
+    await a.locator('main').getByText(secondName).first().waitFor({ timeout: 15000 }).catch(() => {}); // the list streams in after a loading screen
     ok('they wait in the Hidden list', (await a.locator('main').innerText()).includes(secondName));
 
     // a second batch, published straight away, without AI names
