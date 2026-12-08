@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
     loaderFile: "./src/lib/image-loader.ts",
   },
   experimental: {
+    // Upgrade reminders for security advisories only (Next.js's default, made explicit).
+    agentUpgrade: "security",
     // Admin image uploads go through a Server Action (images are resized server-side).
     serverActions: { bodySizeLimit: "16mb" },
     proxyClientMaxBodySize: "16mb",
