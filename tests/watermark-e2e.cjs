@@ -1,6 +1,6 @@
 // Automatic watermarking of product images. Run against `npm start` with ADMIN_PASSWORD set:
 //   BASE=http://localhost:3000 ADMIN_PASSWORD=... [DATABASE_URL=...] node tests/watermark-e2e.cjs
-// Uses the same database as the server (DATABASE_URL, else .data/llg.sqlite) to check stored originals.
+// Uses the same database as the server (DATABASE_URL, else SQLITE_PATH or .data/llg.sqlite) to check stored originals.
 // Creates a test product and test images; the product is deleted at the end.
 const { chromium } = require('playwright');
 const sharp = require('sharp');
@@ -23,7 +23,7 @@ async function q(sql, params = []) {
   }
   if (!lite) {
     const { DatabaseSync } = require('node:sqlite');
-    lite = new DatabaseSync(path.join(ROOT, '.data', 'llg.sqlite'));
+    lite = new DatabaseSync(process.env.SQLITE_PATH || path.join(ROOT, '.data', 'llg.sqlite'));
     lite.exec('PRAGMA busy_timeout = 8000');
   }
   return lite.prepare(sql.replace(/\$(\d+)/g, '?$1')).all(...params.map((p) => (Buffer.isBuffer(p) ? new Uint8Array(p) : p)));
