@@ -21,6 +21,12 @@ const inner = createDefaultCacheHandler(50 * 1024 * 1024);
 let offset = 0;
 let partial = "";
 
+// The build (on GitHub) has no access to the live database, so whatever it cached (the catalogue, the settings) came
+// from the starter catalogue, and Next.js would keep serving those build-time results until they expired, hours later.
+// Mark everything cached before this server started as out of date, through the root layout's implicit tag, which
+// every cached result carries. Results cached from now on are unaffected.
+tagsManifest.set("_N_T_/layout", { ...tagsManifest.get("_N_T_/layout"), expired: Date.now() });
+
 function apply(line) {
   let rec;
   try {
