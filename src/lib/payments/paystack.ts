@@ -18,8 +18,7 @@ import type { OrderRecord } from "@/lib/server/orders";
  *
  * The shopper pays in the currency they were shopping in: US dollars (charged in cents, no conversion)
  * or Nigerian naira (converted from the dollar price at the Store settings rate, exactly as displayed).
- * USD must be enabled on the Paystack account; if it isn't, Paystack refuses the transaction and the
- * shopper is offered naira instead.
+ * Both currencies are enabled on the store's Paystack account.
  *
  * Environment:
  *   PAYSTACK_SECRET_KEY   sk_live_… (server only — never exposed to the browser)
@@ -72,10 +71,6 @@ export class PaystackError extends Error {
     public paystackMessage: string,
   ) {
     super(message);
-  }
-  /** Paystack refuses currencies that aren't enabled on the merchant account. */
-  get currencyNotEnabled() {
-    return /currency/i.test(this.paystackMessage);
   }
 }
 

@@ -104,20 +104,21 @@ const lookup = async (p, ref, email) => (await (await p.request.post(BASE + '/ap
   await Promise.all([p.waitForURL(/\/checkout\/complete/), p.click('#pay')]);
   await p.waitForSelector('text=Payment received');
 
-  // 4c. account without USD enabled: the dollar shopper is offered naira instead
+  // 4c. if Paystack can't start a dollar payment, the shopper sees the usual retry, which goes back to Paystack in USD
   await p.request.post(`${MOCK}/config?usd=0`);
   const e6 = `pay6+${RUN}@example.com`;
   await checkout(p, e6, 'USD');
   await Promise.all([p.waitForURL(/\/checkout\/complete/), p.click('button:has-text("Continue to secure payment")')]);
-  await p.waitForSelector("text=Paying in US dollars isn");
-  let nairaButtons = 0;
-  for (let t = 0; t < 20 && nairaButtons !== 1; t++) { await p.waitForTimeout(250); nairaButtons = await p.locator('button:has-text("in naira")').count(); }
-  ok('without USD enabled, the shopper is told and offered naira', nairaButtons === 1, String(nairaButtons));
-  await Promise.all([p.waitForURL(/localhost:4010\/pay\//), p.click('button:has-text("in naira")')]);
-  ok('…and paying in naira goes through Paystack in NGN', (await p.locator('#amount').textContent()).startsWith('NGN '));
+  await p.waitForSelector('text=Your order is saved');
+  ok('no "dollars unavailable" message is shown', (await p.locator("text=Paying in US dollars isn").count()) === 0);
+  let retry = 0;
+  for (let t = 0; t < 20 && retry !== 1; t++) { await p.waitForTimeout(250); retry = await p.locator('button:has-text("with Paystack")').count(); }
+  ok('the first choice is to pay with Paystack again', retry === 1 && /\$/.test(await p.locator('button:has-text("with Paystack")').textContent()), String(retry));
+  await p.request.post(`${MOCK}/config?usd=1`);
+  await Promise.all([p.waitForURL(/localhost:4010\/pay\//), p.click('button:has-text("with Paystack")')]);
+  ok('…and it goes through Paystack in USD', (await p.locator('#amount').textContent()).startsWith('USD '));
   await Promise.all([p.waitForURL(/\/checkout\/complete/), p.click('#pay')]);
   await p.waitForSelector('text=Payment received');
-  await p.request.post(`${MOCK}/config?usd=1`);
 
   // 5. order-request path still works
   await checkout(p, `req+${RUN}@example.com`);

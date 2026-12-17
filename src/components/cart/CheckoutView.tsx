@@ -147,7 +147,7 @@ export function CheckoutView({ paystack = false }: { paystack?: boolean }) {
         // hand over to Paystack's hosted checkout; the order is saved and awaiting payment
         setStatus("redirecting");
         clear();
-        window.location.assign(data.authorizationUrl ?? `/checkout/complete?order=${encodeURIComponent(data.reference)}&result=${data.paymentError === "currency" ? "currency" : "failed"}`);
+        window.location.assign(data.authorizationUrl ?? `/checkout/complete?order=${encodeURIComponent(data.reference)}&result=failed`);
         return;
       }
       const summary = lines.map((l) => `${l.quantity} × ${l.product.name}${l.variant ? ` (${l.variant.value})` : ""}`).join(", ");

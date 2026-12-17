@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 4010);
 const SECRET = 'sk_test_mock';
 const tx = new Map();
-let usdEnabled = true; // POST /config?usd=0 simulates an account without USD enabled
+let usdEnabled = true; // POST /config?usd=0 makes Paystack refuse dollar payments
 
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
 
