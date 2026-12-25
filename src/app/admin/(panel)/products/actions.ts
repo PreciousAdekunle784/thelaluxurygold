@@ -10,7 +10,7 @@ import { ensureWatermarked, uploadIds } from "@/lib/server/media-watermark";
 import { WATERMARK_REVISION } from "@/lib/watermark/revision";
 import { requireAdmin } from "@/lib/auth/admin";
 import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
-import { deleteProduct, deleteProducts, getProductRow, saveProduct, setArchived, slugTaken } from "@/lib/repo/products";
+import { deleteProduct, deleteProducts, getProductRow, saveProduct, setArchived, setArchivedMany, slugTaken } from "@/lib/repo/products";
 import { getMedia, getMediaOriginal, saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
 import { builtInMediaKeys } from "@/lib/data/media";
 import { collections, purities } from "@/lib/data/categories";
@@ -115,17 +115,36 @@ export async function deleteProductAction(id: string) {
   refreshStore(row?.product.slug);
 }
 
-/** Most products one bulk delete may remove (the whole catalogue is a few hundred). */
-const MAX_BULK_DELETE = 1000;
+/** Most products one bulk action may change (the whole catalogue is a few hundred). */
+const MAX_BULK = 1000;
 
-export async function deleteProductsAction(ids: unknown): Promise<{ ok: true; deleted: number } | { ok: false; error: string }> {
-  await requireAdmin();
+type BulkResult = { ok: true; count: number } | { ok: false; error: string };
+
+/** The product ids of a bulk request, checked; a string is an error message. */
+function bulkIds(ids: unknown): string[] | string {
   const list = Array.isArray(ids) ? [...new Set(ids.filter((v): v is string => typeof v === "string" && /^[\w-]{1,80}$/.test(v)))] : [];
-  if (!list.length) return { ok: false, error: "Select at least one product." };
-  if (list.length > MAX_BULK_DELETE) return { ok: false, error: `Delete at most ${MAX_BULK_DELETE} products at a time.` };
+  if (!list.length) return "Select at least one product.";
+  if (list.length > MAX_BULK) return `Choose at most ${MAX_BULK} products at a time.`;
+  return list;
+}
+
+export async function deleteProductsAction(ids: unknown): Promise<BulkResult> {
+  await requireAdmin();
+  const list = bulkIds(ids);
+  if (typeof list === "string") return { ok: false, error: list };
   const deleted = await deleteProducts(list);
   refreshStore();
-  return { ok: true, deleted: deleted.length };
+  return { ok: true, count: deleted.length };
+}
+
+/** Hide several products from the store (archived = true), or show them again. */
+export async function setArchivedManyAction(ids: unknown, archived: boolean): Promise<BulkResult> {
+  await requireAdmin();
+  const list = bulkIds(ids);
+  if (typeof list === "string") return { ok: false, error: list };
+  const changed = await setArchivedMany(list, archived === true);
+  refreshStore();
+  return { ok: true, count: changed.length };
 }
 
 type UploadResult = { ok: true; key: string } | { ok: false; error: string };

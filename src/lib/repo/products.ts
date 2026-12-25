@@ -74,6 +74,16 @@ export async function deleteProduct(id: string) {
   await db.run("DELETE FROM products WHERE id = $1", [id]);
 }
 
+/** Hide or show several products at once; returns the ids that exist. */
+export async function setArchivedMany(ids: string[], archived: boolean) {
+  if (!ids.length) return [];
+  const db = await getDb();
+  const list = ids.map((_, i) => `$${i + 3}`).join(", ");
+  const found = await db.all<{ id: string }>(`SELECT id FROM products WHERE id IN (${ids.map((_, i) => `$${i + 1}`).join(", ")})`, ids);
+  await db.run(`UPDATE products SET archived = $1, updated_at = $2 WHERE id IN (${list})`, [archived ? 1 : 0, Date.now(), ...ids]);
+  return found.map((r) => r.id);
+}
+
 /** Delete several products at once; returns the ids that existed (and are now gone). */
 export async function deleteProducts(ids: string[]) {
   if (!ids.length) return [];

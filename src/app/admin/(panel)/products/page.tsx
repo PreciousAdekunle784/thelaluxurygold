@@ -67,7 +67,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         <input type="search" name="q" defaultValue={q} placeholder="Search products by name or category" aria-label="Search products" className="h-10 flex-1 border border-line bg-white px-3 text-sm outline-none focus:border-ink" />
         <button type="submit" className="h-10 border border-line bg-white px-4 text-[0.68rem] font-semibold uppercase tracking-[0.16em] hover:border-ink">Search</button>
       </form>
-      <ProductBulkSelect items={matches.map((r) => ({ id: r.product.id, name: r.product.name }))} pageIds={rows.map((r) => r.product.id)}>
+      <ProductBulkSelect items={matches.map((r) => ({ id: r.product.id, name: r.product.name }))} pageIds={rows.map((r) => r.product.id)} view={view}>
       <Card pad={false}>
         <Table head={[<SelectPageCheckbox key="all" />, "", "Product", "Category", "Purity", "Price", "Availability", "Updated", ""]} empty={!rows.length && <Empty>{q ? `No products match “${q}”.` : view === "archived" ? "No hidden products." : "No products yet — add your first one."}</Empty>}>
           {rows.map(({ product: p, archived, updatedAt }) => (

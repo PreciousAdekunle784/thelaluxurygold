@@ -1,5 +1,5 @@
-// End-to-end checks for deleting several products at once from Admin → Products.
-//   BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/bulk-delete-e2e.cjs
+// End-to-end checks for hiding, showing and deleting several products at once from Admin → Products.
+//   BASE=http://localhost:3000 ADMIN_PASSWORD=... node tests/bulk-actions-e2e.cjs
 const { chromium } = require('playwright');
 const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:3100';
@@ -35,10 +35,10 @@ const PHOTO = path.join(__dirname, '..', 'assets', 'originals', 'products', 'sol
     await a.waitForURL(/created=1/, { timeout: 30000 });
   }
 
-  const list = async () => {
-    await a.goto(`${BASE}/admin/products?q=${encodeURIComponent(`bulkdel ${RUN}`)}`, { waitUntil: 'load' });
+  const list = async (hidden = false) => {
+    await a.goto(`${BASE}/admin/products?${hidden ? 'view=archived&' : ''}q=${encodeURIComponent(`bulkdel ${RUN}`)}`, { waitUntil: 'load' });
     // the list streams in: wait until the streamed copy has replaced the loading view (no hidden table left)
-    await a.waitForFunction(() => document.querySelector('tbody tr') && !document.querySelector('[hidden] table'), null, { timeout: 20000 });
+    await a.waitForFunction(() => document.querySelector('table') && !document.querySelector('[hidden] table'), null, { timeout: 20000 });
     await a.waitForLoadState('networkidle').catch(() => {});
   };
   await list();
@@ -69,6 +69,39 @@ const PHOTO = path.join(__dirname, '..', 'assets', 'originals', 'products', 'sol
   ok('confirmation names the products', prompt.includes(names[0]) && prompt.includes(names[1]) && prompt.includes('permanently'), prompt.split('\n')[0]);
   await list();
   ok('cancelling keeps all three', (await a.locator('tbody tr').count()) === 3);
+
+  // hide two from the store in one go
+  const onStore = async (slug, name) => {
+    const r = await ctx.request.get(`${BASE}/product/${slug}`);
+    const html = await r.text();
+    return r.status() === 200 && html.includes(name) && !/noindex/.test(html);
+  };
+  // the first request after a change may still be served from cache while it refreshes
+  const settle = async (slug, name, want) => { let v; for (let t = 0; t < 4; t++) { v = await onStore(slug, name); if (v === want) break; await a.waitForTimeout(800); } return v; };
+  await a.getByLabel(`Select ${names[0]}`).check();
+  await a.getByLabel(`Select ${names[1]}`).check();
+  await a.click('button:has-text("Hide from store")');
+  await a.waitForSelector('text=Hid 2 products from the store', { timeout: 20000 });
+  ok('hide reports what it did', true);
+  await list();
+  ok('hidden products leave the "On the store" list', (await a.locator('tbody tr').count()) === 1 && (await a.locator('tbody').textContent()).includes(names[2]));
+  await list(true);
+  ok('…and appear under Hidden', (await a.locator('tbody tr').count()) === 2);
+  ok('hidden products are off the store', (await settle(slugs[0], names[0], false)) === false && (await settle(slugs[1], names[1], false)) === false);
+  ok('the untouched product stays on the store', (await settle(slugs[2], names[2], true)) === true);
+
+  // show them again from the Hidden tab
+  ok('Hidden tab offers "Show on store", not "Hide"', await (async () => {
+    await a.getByLabel('Select all products on this page').check();
+    return (await a.locator('button:has-text("Show on store")').count()) === 1 && (await a.locator('button:has-text("Hide from store")').count()) === 0;
+  })());
+  await a.click('button:has-text("Show on store")');
+  await a.waitForSelector('text=2 products back on the store', { timeout: 20000 });
+  await list(true);
+  ok('shown products leave Hidden', (await a.locator('tbody tr').count()) === 0);
+  await list();
+  ok('…and are back in the list', (await a.locator('tbody tr').count()) === 3);
+  ok('…and back on the store', (await settle(slugs[0], names[0], true)) === true && (await settle(slugs[1], names[1], true)) === true);
 
   // confirm: two go, one stays
   await a.getByLabel(`Select ${names[0]}`).check();
@@ -121,6 +154,6 @@ const PHOTO = path.join(__dirname, '..', 'assets', 'originals', 'products', 'sol
 
   await b.close();
   const failed = results.filter((x) => !x.pass);
-  console.log(`\n${results.length - failed.length}/${results.length} bulk delete checks passed`);
+  console.log(`\n${results.length - failed.length}/${results.length} bulk action checks passed`);
   process.exit(failed.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
