@@ -73,3 +73,13 @@ export async function deleteProduct(id: string) {
   const db = await getDb();
   await db.run("DELETE FROM products WHERE id = $1", [id]);
 }
+
+/** Delete several products at once; returns the ids that existed (and are now gone). */
+export async function deleteProducts(ids: string[]) {
+  if (!ids.length) return [];
+  const db = await getDb();
+  const list = ids.map((_, i) => `$${i + 1}`).join(", ");
+  const found = await db.all<{ id: string }>(`SELECT id FROM products WHERE id IN (${list})`, ids);
+  await db.run(`DELETE FROM products WHERE id IN (${list})`, ids);
+  return found.map((r) => r.id);
+}

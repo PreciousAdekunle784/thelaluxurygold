@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Plus, Upload } from "lucide-react";
 import { Card, Empty, PageHeader, Pager, Table, Tabs, adminBtnOutline, adminBtnPrimary } from "@/components/admin/ui";
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
+import { ProductBulkSelect, SelectPageCheckbox, SelectProductCheckbox } from "@/components/admin/ProductBulkSelect";
 import Image from "next/image";
 import { media } from "@/lib/data/media";
 import { listProductRows } from "@/lib/repo/products";
@@ -66,10 +67,12 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         <input type="search" name="q" defaultValue={q} placeholder="Search products by name or category" aria-label="Search products" className="h-10 flex-1 border border-line bg-white px-3 text-sm outline-none focus:border-ink" />
         <button type="submit" className="h-10 border border-line bg-white px-4 text-[0.68rem] font-semibold uppercase tracking-[0.16em] hover:border-ink">Search</button>
       </form>
+      <ProductBulkSelect items={matches.map((r) => ({ id: r.product.id, name: r.product.name }))} pageIds={rows.map((r) => r.product.id)}>
       <Card pad={false}>
-        <Table head={["", "Product", "Category", "Purity", "Price", "Availability", "Updated", ""]} empty={!rows.length && <Empty>{q ? `No products match “${q}”.` : view === "archived" ? "No hidden products." : "No products yet — add your first one."}</Empty>}>
+        <Table head={[<SelectPageCheckbox key="all" />, "", "Product", "Category", "Purity", "Price", "Availability", "Updated", ""]} empty={!rows.length && <Empty>{q ? `No products match “${q}”.` : view === "archived" ? "No hidden products." : "No products yet — add your first one."}</Empty>}>
           {rows.map(({ product: p, archived, updatedAt }) => (
             <tr key={p.id} className="hover:bg-linen/60">
+              <td className="w-10 py-2.5 pl-4 pr-0"><SelectProductCheckbox id={p.id} name={p.name} /></td>
               <td className="w-16 px-4 py-2.5">
                 <Link href={`/admin/products/${p.id}`} className="relative block h-16 w-12 overflow-hidden bg-sand">
                   {/* fixed-size thumbnail: 1x/2x sources only (a responsive image listed 16 sizes per row) */}
@@ -102,6 +105,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
           note={`${(current - 1) * PAGE_SIZE + 1}–${(current - 1) * PAGE_SIZE + rows.length} of ${matches.length}${q ? ` matching “${q}”` : ""} · page ${current} of ${pages}`}
         />
       </Card>
+      </ProductBulkSelect>
     </>
   );
 }

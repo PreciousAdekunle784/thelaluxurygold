@@ -10,7 +10,7 @@ import { ensureWatermarked, uploadIds } from "@/lib/server/media-watermark";
 import { WATERMARK_REVISION } from "@/lib/watermark/revision";
 import { requireAdmin } from "@/lib/auth/admin";
 import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
-import { deleteProduct, getProductRow, saveProduct, setArchived, slugTaken } from "@/lib/repo/products";
+import { deleteProduct, deleteProducts, getProductRow, saveProduct, setArchived, slugTaken } from "@/lib/repo/products";
 import { getMedia, getMediaOriginal, saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
 import { builtInMediaKeys } from "@/lib/data/media";
 import { collections, purities } from "@/lib/data/categories";
@@ -113,6 +113,19 @@ export async function deleteProductAction(id: string) {
   const row = await getProductRow(id);
   await deleteProduct(id);
   refreshStore(row?.product.slug);
+}
+
+/** Most products one bulk delete may remove (the whole catalogue is a few hundred). */
+const MAX_BULK_DELETE = 1000;
+
+export async function deleteProductsAction(ids: unknown): Promise<{ ok: true; deleted: number } | { ok: false; error: string }> {
+  await requireAdmin();
+  const list = Array.isArray(ids) ? [...new Set(ids.filter((v): v is string => typeof v === "string" && /^[\w-]{1,80}$/.test(v)))] : [];
+  if (!list.length) return { ok: false, error: "Select at least one product." };
+  if (list.length > MAX_BULK_DELETE) return { ok: false, error: `Delete at most ${MAX_BULK_DELETE} products at a time.` };
+  const deleted = await deleteProducts(list);
+  refreshStore();
+  return { ok: true, deleted: deleted.length };
 }
 
 type UploadResult = { ok: true; key: string } | { ok: false; error: string };
