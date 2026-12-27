@@ -4,6 +4,21 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { setSetting } from "@/lib/repo/settings";
 import { publishSettings } from "@/lib/server/publish-settings";
 import { GIFT_EDIT_LIMITS, isGiftEditImage, type GiftEditContent } from "@/lib/data/gift-edit";
+import { HOME_COLLECTIONS_LIMITS, type HomeCollectionsContent } from "@/lib/data/home-collections";
+
+/** Save the homepage "The collections" heading and link words. Empty fields fall back to the original words. */
+export async function setHomeCollections(input: HomeCollectionsContent): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  const out: Record<string, string> = {};
+  for (const [k, max] of Object.entries(HOME_COLLECTIONS_LIMITS)) {
+    const v = typeof input?.[k as keyof HomeCollectionsContent] === "string" ? input[k as keyof HomeCollectionsContent].trim() : "";
+    if (v.length > max) return { ok: false, error: `Keep that text to ${max} characters or fewer.` };
+    out[k] = v;
+  }
+  await setSetting("homeCollections", JSON.stringify(out));
+  publishSettings("/admin/settings");
+  return { ok: true };
+}
 
 /** Save the homepage "Gift edit" words and photos. Empty title, button or label fall back to the original text. */
 export async function setGiftEdit(input: GiftEditContent): Promise<{ ok: true } | { ok: false; error: string }> {

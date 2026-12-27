@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { categoryCover, categoryHref } from "@/lib/data/categories";
-import { getCategories } from "@/lib/data/site-settings";
+import { getSiteSettings } from "@/lib/data/site-settings";
+import { HOME_COLLECTIONS_DEFAULTS } from "@/lib/data/home-collections";
 import { getCatalogue } from "@/lib/data/store-catalogue";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { ImageReveal } from "@/components/ui/Reveal";
@@ -20,16 +21,18 @@ const layout: Record<string, { cell: string; aspect: string }> = {
 const standard = { cell: "col-span-1 lg:col-span-4", aspect: "aspect-[3/4]" };
 
 export async function CategoryShowcase() {
-  const [categories, products] = await Promise.all([getCategories(), getCatalogue()]);
+  const [{ categories, homeCollections: t }, products] = await Promise.all([getSiteSettings(), getCatalogue()]);
   const list = categories.filter((c) => c.slug !== "gold-bars");
   return (
     <section className="bg-white pb-24 pt-20 md:pb-36 md:pt-28" aria-labelledby="collections-heading">
       <div className="container-luxe flex items-end justify-between gap-6">
         <h2 id="collections-heading" className="display text-[2.5rem] uppercase sm:text-5xl lg:text-[3.8rem]">
-          The <span className="script">collections</span>
+          {t.title}
+          {t.title && t.script && " "}
+          {t.script && <span className="script">{t.script}</span>}
         </h2>
         <Link href="/collections" className="link-underline eyebrow mb-2 shrink-0 font-semibold">
-          View all
+          {t.viewAll}
         </Link>
       </div>
 
@@ -50,7 +53,8 @@ export async function CategoryShowcase() {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/75 via-obsidian/25 to-transparent p-4 pt-20 text-ivory md:p-7 md:pt-28">
                   <h3 className="font-display text-[1.5rem] leading-none sm:text-[2rem] lg:text-[2.6rem]">{c.name}</h3>
                   <span className="mt-3 inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ivory/85 transition-colors group-hover:text-gold-pale md:text-[0.66rem]">
-                    Explore<span className="max-sm:hidden"> collection</span>
+                    {/* the original wording shortens to "Explore" on narrow phone tiles */}
+                    {t.explore === HOME_COLLECTIONS_DEFAULTS.explore ? <>Explore<span className="max-sm:hidden"> collection</span></> : t.explore}
                     <svg width="16" height="8" viewBox="0 0 18 8" aria-hidden className="transition-transform duration-500 group-hover:translate-x-1">
                       <path d="M0 4h16M13 1l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1" />
                     </svg>
