@@ -283,6 +283,7 @@ export function BulkUpload({ categories, aiAvailable }: { categories: Category[]
                 </option>
               ))}
               <option value="made_to_order">Made to order</option>
+              <option value="sold_out">Sold out</option>
               <option value="out_of_stock">Unavailable</option>
             </select>
           </label>

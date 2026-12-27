@@ -247,6 +247,7 @@ export function ProductForm({ initial, archived = false, library, categories, co
                     </option>
                   ))}
                   <option value="made_to_order">Made to order</option>
+                  <option value="sold_out">Sold out (cannot be ordered)</option>
                   <option value="out_of_stock">Unavailable (cannot be ordered)</option>
                 </select>
               </Field>

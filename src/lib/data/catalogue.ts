@@ -119,8 +119,14 @@ export const availabilityLabel: Record<Availability, string> = {
   in_stock: "In stock",
   low_stock: "Only a few left",
   made_to_order: "Made to order",
+  sold_out: "Sold out",
   out_of_stock: "Currently unavailable",
 };
+
+/** Whether shoppers can put the piece in their bag ("Sold out" and "Unavailable" pieces cannot be ordered). */
+export function canOrder(p: Pick<Product, "availability">) {
+  return p.availability !== "out_of_stock" && p.availability !== "sold_out";
+}
 
 /** The most of a piece one order can take: what is left when the admin set a number, otherwise 10. */
 export const MAX_ORDER_QUANTITY = 10;

@@ -1,7 +1,7 @@
 /** A category's web address (e.g. "rings"). Categories are managed in Admin → Categories, so any slug is possible. */
 export type CategorySlug = string;
 export type Purity = "18K" | "21K" | "22K" | "24K";
-export type Availability = "in_stock" | "low_stock" | "made_to_order" | "out_of_stock";
+export type Availability = "in_stock" | "low_stock" | "made_to_order" | "sold_out" | "out_of_stock";
 
 export interface ProductImage {
   /** Key in the media registry (src/lib/data/media.ts). */

@@ -13,6 +13,7 @@ import { whatsappLink, productEnquiry } from "@/lib/whatsapp";
 import { Price } from "./Price";
 import { WishlistButton } from "./WishlistButton";
 import { productHref } from "@/lib/links";
+import { canOrder } from "@/lib/data/catalogue";
 
 export function ProductCard({ product, priority, sizes }: { product: Product; priority?: boolean; sizes?: string }) {
   const { add } = useCart();
@@ -21,7 +22,8 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
   // The hover photo is only fetched once someone actually hovers (desktop) — saves half the image bytes.
   const [hoverReady, setHoverReady] = useState(false);
   const variant = product.variants?.[0];
-  const unavailable = product.availability === "out_of_stock";
+  const unavailable = !canOrder(product);
+  const soldOut = product.availability === "sold_out";
   const href = productHref(product);
   const router = useRouter();
   // prefetch on intent (hover, focus, touch) instead of every card that scrolls into view
@@ -56,6 +58,7 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
         )}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5 md:left-4 md:top-4">
           {product.isNew && <span className="bg-ivory/90 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em]">New</span>}
+          {soldOut && <span className="bg-ink/85 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ivory">Sold out</span>}
           {product.availability === "low_stock" && (
             <span className="bg-ivory/90 px-2 py-[3px] text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-burgundy">{product.stockLeft ? `Only ${product.stockLeft} left` : "Few left"}</span>
           )}
@@ -116,8 +119,8 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
                 (picking || added) && "md:translate-y-0 md:opacity-100",
               )}
             >
-              {added ? <Check size={14} strokeWidth={1.5} /> : <Plus size={14} strokeWidth={1.5} />}
-              {added ? "Added" : "Quick add"}
+              {soldOut ? null : added ? <Check size={14} strokeWidth={1.5} /> : <Plus size={14} strokeWidth={1.5} />}
+              {soldOut ? "Sold out" : added ? "Added" : "Quick add"}
             </button>
           )}
         </div>

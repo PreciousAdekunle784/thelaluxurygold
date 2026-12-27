@@ -19,7 +19,7 @@ import { readCategories } from "@/lib/repo/categories";
 import { newId } from "@/lib/db/client";
 import type { Availability, Product, ProductVariant } from "@/lib/data/types";
 
-const availability: Availability[] = ["in_stock", "low_stock", "made_to_order", "out_of_stock"];
+const availability: Availability[] = ["in_stock", "low_stock", "made_to_order", "sold_out", "out_of_stock"];
 const variantNames: ProductVariant["name"][] = ["Ring size", "Chain length", "Bracelet size", "Weight"];
 
 export type SaveResult = { ok: true; id: string; slug: string } | { ok: false; error: string; fields?: Record<string, string> };

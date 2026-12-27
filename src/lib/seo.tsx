@@ -25,6 +25,7 @@ const availabilityMap: Record<Product["availability"], string> = {
   in_stock: "https://schema.org/InStock",
   low_stock: "https://schema.org/LimitedAvailability",
   made_to_order: "https://schema.org/PreOrder",
+  sold_out: "https://schema.org/SoldOut",
   out_of_stock: "https://schema.org/OutOfStock",
 };
 

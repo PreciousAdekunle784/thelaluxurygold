@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Truck, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Product } from "@/lib/data/types";
-import { maxQuantity, stockLabel } from "@/lib/data/catalogue";
+import { canOrder, maxQuantity, stockLabel } from "@/lib/data/catalogue";
 import { useCart, unitPrice } from "@/lib/state/cart";
 import { Button } from "@/components/ui/Button";
 import { QuantitySelector } from "@/components/cart/QuantitySelector";
@@ -26,7 +26,8 @@ export function PurchasePanel({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
 
   const onRequest = product.price == null;
-  const unavailable = product.availability === "out_of_stock";
+  const unavailable = !canOrder(product);
+  const soldOut = product.availability === "sold_out";
   const price = unitPrice(product, variant && selected ? { name: variant.name, value: selected } : undefined);
   const url = `${store.url}${productHref(product)}`;
 
@@ -68,7 +69,7 @@ export function PurchasePanel({ product }: { product: Product }) {
         </div>
         <div className="py-4">
           <dt className="eyebrow text-stone">Status</dt>
-          <dd className={cx("mt-1.5 font-display text-xl", product.availability === "low_stock" && "text-burgundy")}>{stockLabel(product)}</dd>
+          <dd className={cx("mt-1.5 font-display text-xl", (product.availability === "low_stock" || soldOut) && "text-burgundy")}>{stockLabel(product)}</dd>
         </div>
       </dl>
 
@@ -120,7 +121,9 @@ export function PurchasePanel({ product }: { product: Product }) {
           <div className="flex gap-3">
             <QuantitySelector value={Math.min(qty, maxQuantity(product))} max={maxQuantity(product)} onChange={(n) => setQty(Math.max(1, Math.min(n, maxQuantity(product))))} />
             <Button id="add-to-bag" size="lg" className="h-12 flex-1" disabled={unavailable} onClick={() => commit(false)}>
-              {added ? (
+              {soldOut ? (
+                "Sold out"
+              ) : added ? (
                 <>
                   <Check size={15} /> Added to bag
                 </>
@@ -129,9 +132,15 @@ export function PurchasePanel({ product }: { product: Product }) {
               )}
             </Button>
           </div>
-          <Button variant="outline" size="lg" className="mt-3 w-full" disabled={unavailable} onClick={() => commit(true)}>
-            Buy now
-          </Button>
+          {soldOut ? (
+            <a href={whatsappLink(productEnquiry(product.name, url))} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 w-full items-center justify-center border border-ink text-[0.68rem] font-semibold uppercase tracking-[0.22em] transition-colors hover:bg-ink hover:text-ivory">
+              Ask about a similar piece
+            </a>
+          ) : (
+            <Button variant="outline" size="lg" className="mt-3 w-full" disabled={unavailable} onClick={() => commit(true)}>
+              Buy now
+            </Button>
+          )}
           <p role="alert" className="mt-3 min-h-5 text-sm text-burgundy">
             {error}
           </p>

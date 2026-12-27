@@ -71,6 +71,29 @@ const ok = (name, cond, info = '') => { results.push({ name, pass: !!cond }); co
     await shop.locator('main h1').first().waitFor();
     ok('"Only a few left" still works', /STATUS Only a few left/i.test((await shop.locator('main').innerText()).replace(/\s+/g, ' ')));
 
+    // "Sold out": shown on the store and cannot be ordered
+    await a.goto(BASE + '/admin/products/p-ring-signet', { waitUntil: 'load' });
+    ok('availability offers Sold out', (await avail().locator('option').allInnerTexts()).some((o) => /^Sold out/.test(o)));
+    await avail().selectOption('sold_out');
+    await save();
+    await a.reload({ waitUntil: 'load' });
+    ok('"Sold out" is saved', (await avail().inputValue()) === 'sold_out');
+    await a.goto(BASE + '/admin/products?q=maison', { waitUntil: 'load' });
+    ok('the admin product list shows Sold out', (await a.locator('main').innerText()).includes('Sold out'));
+    await shop.goto(BASE + '/product/maison-signet-ring', { waitUntil: 'load' });
+    await shop.locator('main h1').first().waitFor();
+    await shop.waitForTimeout(600);
+    ok('the product page shows "Sold out"', /STATUS Sold out/i.test((await shop.locator('main').innerText()).replace(/\s+/g, ' ')));
+    ok('its bag button says Sold out and is disabled', (await shop.locator('#add-to-bag').isDisabled()) && /sold out/i.test(await shop.locator('#add-to-bag').innerText()));
+    ok('Buy now is replaced by an enquiry link', (await shop.locator('main button:has-text("Buy now")').count()) === 0 && (await shop.locator('main a:has-text("Ask about a similar piece")').count()) === 1);
+    await shop.goto(BASE + '/shop?q=maison%20signet', { waitUntil: 'load' });
+    await shop.waitForTimeout(800);
+    const card = shop.locator('main article', { hasText: 'Maison Signet Ring' }).first();
+    ok('the shop card shows a Sold out badge and no quick add', (await card.locator('span:text-is("Sold out")').count()) === 1 && (await card.locator('button:has-text("Sold out")').isDisabled()));
+    const order = await ctx.request.post(BASE + '/api/orders', { data: { lines: [{ productId: 'p-ring-signet', quantity: 1, variant: { name: 'Ring size', value: '54' } }] } });
+    ok('an order for a sold-out piece is refused', order.status() >= 400 && /bag is empty/i.test(await order.text()), `${order.status()}`);
+
+    await a.goto(BASE + '/admin/products/p-ring-signet', { waitUntil: 'load' });
     await avail().selectOption(original);
     await save();
     ok('no page errors', errors.length === 0, errors.join(' | '));
