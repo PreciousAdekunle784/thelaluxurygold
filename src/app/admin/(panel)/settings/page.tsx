@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { PageHeader } from "@/components/admin/ui";
 import { HeroSettings } from "@/components/admin/HeroSettings";
 import { RateSettings } from "@/components/admin/RateSettings";
+import { GiftEditSettings } from "@/components/admin/GiftEditSettings";
+import { parseGiftEdit } from "@/lib/data/gift-edit";
 import { getSettings } from "@/lib/repo/settings";
 import { DEFAULT_NGN_PER_USD } from "@/lib/config/store";
 
@@ -11,11 +13,11 @@ export const metadata: Metadata = { title: "Store settings" };
 
 export default async function SettingsPage() {
   await connection();
-  const s = await getSettings(["heroDesktop", "heroMobile", "ngnPerUsd"]);
+  const s = await getSettings(["heroDesktop", "heroMobile", "ngnPerUsd", "giftEdit"]);
   const rate = Number(s.ngnPerUsd) > 0 ? Number(s.ngnPerUsd) : DEFAULT_NGN_PER_USD;
   return (
     <>
-      <PageHeader title="Store settings" subtitle="Exchange rate and homepage hero — changes are published immediately." />
+      <PageHeader title="Store settings" subtitle="Exchange rate and homepage pictures and words — changes are published immediately." />
       <div className="mb-8 max-w-3xl">
         <RateSettings rate={rate} />
       </div>
@@ -26,6 +28,12 @@ export default async function SettingsPage() {
         A soft dark gradient is applied on the left (desktop) and bottom (phones) so the headline stays readable on any photo. JPG, PNG, WebP or AVIF up to 15 MB —
         large photos are resized automatically.
       </p>
+      <h2 className="mb-4 mt-12 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-stone">Homepage — the gift edit</h2>
+      <p className="mb-4 max-w-2xl text-sm text-stone">
+        The section with the large gifting photo and the jewellery sets photo, further down the homepage. Change the words and photos, then save. The two product photos beside it are chosen
+        automatically from your gifting collection.
+      </p>
+      <GiftEditSettings initial={parseGiftEdit(s.giftEdit)} />
     </>
   );
 }

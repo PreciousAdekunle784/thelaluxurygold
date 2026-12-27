@@ -3,6 +3,24 @@
 import { requireAdmin } from "@/lib/auth/admin";
 import { setSetting } from "@/lib/repo/settings";
 import { publishSettings } from "@/lib/server/publish-settings";
+import { GIFT_EDIT_LIMITS, isGiftEditImage, type GiftEditContent } from "@/lib/data/gift-edit";
+
+/** Save the homepage "Gift edit" words and photos. Empty title, button or label fall back to the original text. */
+export async function setGiftEdit(input: GiftEditContent): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  const out: Record<string, string> = {};
+  for (const [k, max] of Object.entries(GIFT_EDIT_LIMITS)) {
+    const v = typeof input?.[k as keyof GiftEditContent] === "string" ? input[k as keyof GiftEditContent].trim() : "";
+    if (v.length > max) return { ok: false, error: `Keep that text to ${max} characters or fewer.` };
+    out[k] = v;
+  }
+  if (!isGiftEditImage(input?.image) || !isGiftEditImage(input?.setsImage)) return { ok: false, error: "One of the photos isn't valid. Upload it again." };
+  out.image = input.image;
+  out.setsImage = input.setsImage;
+  await setSetting("giftEdit", JSON.stringify(out));
+  publishSettings("/admin/settings");
+  return { ok: true };
+}
 
 export async function setHeroImage(slot: "heroDesktop" | "heroMobile", key: string | null) {
   await requireAdmin();

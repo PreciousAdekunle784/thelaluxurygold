@@ -5,6 +5,7 @@ import { withTimeout } from "@/lib/db/client";
 import { DEFAULT_NGN_PER_USD } from "@/lib/config/store";
 import { parseTestimonials, type Testimonial } from "./testimonials";
 import { DEFAULT_CATEGORIES, parseCategories } from "./categories";
+import { GIFT_EDIT_DEFAULTS, parseGiftEdit, type GiftEditContent } from "./gift-edit";
 import type { Category } from "./types";
 
 export const SETTINGS_TAG = "site-settings";
@@ -20,6 +21,8 @@ export interface SiteSettings {
   testimonials: Testimonial[];
   /** Product categories, in menu order (Admin → Categories). */
   categories: Category[];
+  /** Words and photos of the homepage "Gift edit" section (Admin → Store settings). */
+  giftEdit: GiftEditContent;
 }
 
 function parseRate(v?: string) {
@@ -31,13 +34,13 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheTag(SETTINGS_TAG);
   try {
-    const s = await withTimeout(getSettings(["heroDesktop", "heroMobile", "ngnPerUsd", "testimonials", "categories"]), 12_000);
+    const s = await withTimeout(getSettings(["heroDesktop", "heroMobile", "ngnPerUsd", "testimonials", "categories", "giftEdit"]), 12_000);
     cacheLife("hours");
-    return { heroDesktop: s.heroDesktop || undefined, heroMobile: s.heroMobile || undefined, ngnPerUsd: parseRate(s.ngnPerUsd), testimonials: parseTestimonials(s.testimonials).filter((t) => t.published), categories: parseCategories(s.categories) };
+    return { heroDesktop: s.heroDesktop || undefined, heroMobile: s.heroMobile || undefined, ngnPerUsd: parseRate(s.ngnPerUsd), testimonials: parseTestimonials(s.testimonials).filter((t) => t.published), categories: parseCategories(s.categories), giftEdit: parseGiftEdit(s.giftEdit) };
   } catch (err) {
     console.error("[settings] database unavailable, using default hero:", err instanceof Error ? err.message : err);
     cacheLife("minutes");
-    return { ngnPerUsd: DEFAULT_NGN_PER_USD, testimonials: [], categories: DEFAULT_CATEGORIES };
+    return { ngnPerUsd: DEFAULT_NGN_PER_USD, testimonials: [], categories: DEFAULT_CATEGORIES, giftEdit: GIFT_EDIT_DEFAULTS };
   }
 }
 
