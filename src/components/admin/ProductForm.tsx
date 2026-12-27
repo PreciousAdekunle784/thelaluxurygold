@@ -4,8 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ImagePlus, Images, Loader2, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import type { Product, ProductVariant } from "@/lib/data/types";
-import { collections, purities } from "@/lib/data/categories";
-import type { Category } from "@/lib/data/types";
+import { purities } from "@/lib/data/categories";
+import type { Category, Collection } from "@/lib/data/types";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { deleteProductAction, saveProductAction, setArchivedAction, suggestNameAction } from "@/app/admin/(panel)/products/actions";
 import { NameReview, type NamingState } from "./NameReview";
@@ -65,7 +65,7 @@ function Section({ title, children, desc }: { title: string; desc?: string; chil
   );
 }
 
-export function ProductForm({ initial, archived = false, library, categories }: { initial: Product; archived?: boolean; library: string[]; categories: Category[] }) {
+export function ProductForm({ initial, archived = false, library, categories, collections }: { initial: Product; archived?: boolean; library: string[]; categories: Category[]; collections: Collection[] }) {
   const router = useRouter();
   const isNew = !initial.id;
   // a new product starts in the first category (the default may have been removed in Admin → Categories)
@@ -365,6 +365,7 @@ export function ProductForm({ initial, archived = false, library, categories }: 
             </Field>
           </Section>
           <Section title="Collections">
+            {!collections.length && <p className="text-sm text-stone">No collections yet. Add them in Collections.</p>}
             {collections.map((c) => (
               <label key={c.slug} className="flex items-center gap-3 text-sm">
                 <input type="checkbox" className="h-4 w-4" checked={p.collections.includes(c.slug)} onChange={(e) => set("collections", e.target.checked ? [...p.collections, c.slug] : p.collections.filter((x) => x !== c.slug))} />

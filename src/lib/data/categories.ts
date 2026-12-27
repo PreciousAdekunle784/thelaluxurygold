@@ -49,7 +49,8 @@ export const DEFAULT_CATEGORIES: Category[] = [
   },
 ];
 
-export const collections: Collection[] = [
+/** The starting curated collections (Admin → Collections can rename, reorder, add and remove them). */
+export const DEFAULT_COLLECTIONS: Collection[] = [
   {
     slug: "signature",
     name: "The Signature Edit",
@@ -77,6 +78,29 @@ export const collections: Collection[] = [
 ];
 
 export const purities = ["18K", "21K", "22K", "24K"] as const;
+
+/** Read the stored collection list (JSON), falling back to the starting collections. An empty list is allowed. */
+export function parseCollections(raw?: string | null): Collection[] {
+  if (!raw) return DEFAULT_COLLECTIONS;
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return DEFAULT_COLLECTIONS;
+    return list
+      .filter((c): c is Collection => !!c && typeof c.slug === "string" && typeof c.name === "string" && /^[a-z0-9-]{1,40}$/.test(c.slug))
+      .map((c) => ({ slug: c.slug, name: c.name, intro: typeof c.intro === "string" ? c.intro : "", ...(typeof c.media === "string" && c.media ? { media: c.media } : {}) }));
+  } catch {
+    return DEFAULT_COLLECTIONS;
+  }
+}
+
+export function findCollection(list: Collection[], slug: string) {
+  return list.find((c) => c.slug === slug);
+}
+
+/** A collection's cover: its own photo, else its first public piece's photo. */
+export function collectionCover(collection: Collection, products: Product[]) {
+  return collection.media ?? products.find((p) => p.collections.includes(collection.slug) && p.images[0])?.images[0].media ?? "brand/our-story";
+}
 
 /** Read the stored category list (JSON), falling back to the starting categories. */
 export function parseCategories(raw?: string | null): Category[] {
@@ -112,6 +136,4 @@ export function categoryCover(category: Category, products: Product[]) {
   return category.media ?? products.find((p) => p.category === category.slug && p.images[0])?.images[0].media ?? "brand/our-story";
 }
 
-export function getCollection(slug: string) {
-  return collections.find((c) => c.slug === slug);
-}
+

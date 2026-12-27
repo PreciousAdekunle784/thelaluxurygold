@@ -2,7 +2,8 @@
 
 import { revalidateTag, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin";
-import { categoryHref, collections, DEFAULT_CATEGORIES } from "@/lib/data/categories";
+import { categoryHref, DEFAULT_CATEGORIES } from "@/lib/data/categories";
+import { readCollections } from "@/lib/repo/collections";
 import { getMediaState } from "@/lib/repo/misc";
 import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
 import type { Category } from "@/lib/data/types";
@@ -52,7 +53,7 @@ export async function addCategory(input: { name: string; intro?: string }): Prom
   const list = await readCategories();
   if (list.some((c) => c.slug === slug || c.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already a category called “${name}”.` };
   // categories and curated collections share the /collections/<name> addresses
-  if (collections.some((c) => c.slug === slug)) return { ok: false, error: `“${name}” is already used by a curated collection. Choose another name.` };
+  if ((await readCollections()).some((c) => c.slug === slug)) return { ok: false, error: `“${name}” is already used by a curated collection. Choose another name.` };
   const entry: Category = { slug, name, singular: name, intro: intro || `Discover our ${name.toLowerCase()}.` };
   await writeCategories([...list, entry]);
   publish(slug);

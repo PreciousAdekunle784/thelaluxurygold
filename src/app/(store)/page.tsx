@@ -55,7 +55,7 @@ export default async function HomePage() {
         align="left"
         tone="burgundy"
       />
-      <GiftEdit products={products} content={settings.giftEdit} />
+      <GiftEdit products={products} content={settings.giftEdit} giftsHref={settings.collections.some((c) => c.slug === "gifting") ? "/collections/gifting" : "/collections"} />
       <GoldInvestment />
       <ClientConfidence />
       {settings.testimonials.length > 0 && <Testimonials testimonials={settings.testimonials} />}

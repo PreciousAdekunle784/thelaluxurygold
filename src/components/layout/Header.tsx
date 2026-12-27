@@ -10,7 +10,8 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { useCart } from "@/lib/state/cart";
 import { useWishlist } from "@/lib/state/wishlist";
 import { useEscape, useScrolled } from "@/lib/hooks/ui";
-import { categoryLinks, collectionsMenu, mainNav, shopMenu } from "@/lib/navigation";
+import { categoryLinks, collectionLinks, discoverLinks, mainNav, shopMenu } from "@/lib/navigation";
+import { collectionCover, DEFAULT_COLLECTIONS } from "@/lib/data/categories";
 import { useCatalogue } from "@/lib/state/catalogue";
 import { cx } from "@/lib/format";
 import { SearchOverlay } from "./SearchOverlay";
@@ -203,25 +204,39 @@ function MegaTile({ href, media, title, caption }: { href: string; media: string
 }
 
 function ShopMega() {
-  const { categories } = useCatalogue();
+  const { categories, collections } = useCatalogue();
   return (
     <div className="container-luxe grid grid-cols-[1fr_1fr_1fr_1.25fr_1.25fr] gap-12 py-12">
       <MegaColumn title="Categories" links={categoryLinks(categories)} />
       <MegaColumn title="By gold purity" links={shopMenu.purity} />
-      <MegaColumn title="Discover" links={shopMenu.discover} />
+      <MegaColumn title="Discover" links={discoverLinks(collections)} />
       <MegaTile href="/new-arrivals" media="products/soleil-halo-set-2" title="New arrivals" caption="Soleil & Halo · 22K" />
       <MegaTile href="/gold-bars" media="collections/collection-gold-bars" title="24K Gold Bars" caption="Minted & cast" />
     </div>
   );
 }
 
+/** Menu artwork for the starting collections, used while they keep their original photo. */
+const TILE_ART: Record<string, { media: string; caption: string }> = {
+  signature: { media: "campaign/campaign-editorial", caption: "Sculpted silhouettes" },
+  gifting: { media: "details/premium-packaging", caption: "For milestones" },
+};
+
 function CollectionsMega() {
+  const { collections, products } = useCatalogue();
+  // the first two collections in the admin's order get a photo tile
+  const tiles = collections.slice(0, 2).map((c) => {
+    const art = TILE_ART[c.slug];
+    const original = DEFAULT_COLLECTIONS.find((d) => d.slug === c.slug)?.media;
+    const keepsArt = art && c.media === original;
+    return { href: `/collections/${c.slug}`, title: c.name, media: keepsArt ? art.media : collectionCover(c, products), caption: art?.caption ?? "Curated edit" };
+  });
   return (
     <div className="container-luxe grid grid-cols-[1.6fr_1fr_1fr] gap-12 py-12">
       <div>
         <p className="eyebrow mb-6 text-stone">Curated collections</p>
         <ul className="space-y-6">
-          {collectionsMenu.map((c) => (
+          {collectionLinks(collections).map((c) => (
             <li key={c.href}>
               <Link href={c.href} className="group block max-w-md">
                 <span className="font-display text-[1.6rem] leading-none transition-colors duration-300 group-hover:text-champagne">{c.label}</span>
@@ -231,8 +246,9 @@ function CollectionsMega() {
           ))}
         </ul>
       </div>
-      <MegaTile href="/collections/signature" media="campaign/campaign-editorial" title="The Signature Edit" caption="Sculpted silhouettes" />
-      <MegaTile href="/collections/gifting" media="details/premium-packaging" title="The Gift Edit" caption="For milestones" />
+      {tiles.map((t) => (
+        <MegaTile key={t.href} {...t} />
+      ))}
     </div>
   );
 }

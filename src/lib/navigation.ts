@@ -1,5 +1,5 @@
-import { categoryHref, collections } from "@/lib/data/categories";
-import type { Category } from "@/lib/data/types";
+import { categoryHref } from "@/lib/data/categories";
+import type { Category, Collection } from "@/lib/data/types";
 
 export const mainNav: { label: string; href: string; menu?: "shop" | "collections" }[] = [
   { label: "Shop", href: "/shop", menu: "shop" },
@@ -17,16 +17,24 @@ export function categoryLinks(list: Category[]) {
 
 export const shopMenu = {
   purity: ["18K", "21K", "22K", "24K"].map((p) => ({ label: `${p} gold`, href: `/shop?purity=${p}` })),
-  discover: [
+};
+
+/** The shop menu's "Discover" links; the gift collection is listed while it exists (Admin → Collections). */
+export function discoverLinks(collections: Collection[]) {
+  const gifts = collections.find((c) => c.slug === "gifting");
+  return [
     { label: "New arrivals", href: "/new-arrivals" },
     { label: "Fine jewellery", href: "/fine-jewellery" },
     { label: "Most loved", href: "/shop?sort=popular" },
-    { label: "The Gift Edit", href: "/collections/gifting" },
+    ...(gifts ? [{ label: gifts.name, href: "/collections/gifting" }] : []),
     { label: "Wishlist", href: "/wishlist" },
-  ],
-};
+  ];
+}
 
-export const collectionsMenu = collections.map((c) => ({ label: c.name, href: `/collections/${c.slug}`, intro: c.intro, media: c.media }));
+/** Menu links for the curated collections (managed in Admin → Collections). */
+export function collectionLinks(collections: Collection[]) {
+  return collections.map((c) => ({ label: c.name, href: `/collections/${c.slug}`, intro: c.intro }));
+}
 
 export const footerNav = {
   service: [

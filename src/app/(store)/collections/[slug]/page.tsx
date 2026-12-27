@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { categoryCover, findCategory, getCollection } from "@/lib/data/categories";
-import { getCategories } from "@/lib/data/site-settings";
+import { categoryCover, collectionCover, findCategory, findCollection } from "@/lib/data/categories";
+import { getSiteSettings } from "@/lib/data/site-settings";
 import { getCatalogue } from "@/lib/data/store-catalogue";
 import { media } from "@/lib/data/media";
 import { PageIntro } from "@/components/shop/PageIntro";
@@ -13,10 +13,11 @@ import type { CategorySlug } from "@/lib/data/types";
 
 
 async function resolve(slug: string) {
-  const category = findCategory(await getCategories(), slug);
+  const { categories, collections } = await getSiteSettings();
+  const category = findCategory(categories, slug);
   if (category) return { kind: "category" as const, name: category.name, intro: category.intro, media: categoryCover(category, await getCatalogue()) };
-  const collection = getCollection(slug);
-  if (collection) return { kind: "collection" as const, name: collection.name, intro: collection.intro, media: collection.media };
+  const collection = findCollection(collections, slug);
+  if (collection) return { kind: "collection" as const, name: collection.name, intro: collection.intro, media: collectionCover(collection, await getCatalogue()) };
   return null;
 }
 

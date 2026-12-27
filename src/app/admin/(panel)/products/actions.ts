@@ -13,7 +13,8 @@ import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
 import { deleteProduct, deleteProducts, getProductRow, saveProduct, setArchived, setArchivedMany, slugTaken } from "@/lib/repo/products";
 import { getMedia, getMediaOriginal, saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
 import { builtInMediaKeys } from "@/lib/data/media";
-import { collections, purities } from "@/lib/data/categories";
+import { purities } from "@/lib/data/categories";
+import { readCollections } from "@/lib/repo/collections";
 import { readCategories } from "@/lib/repo/categories";
 import { newId } from "@/lib/db/client";
 import type { Availability, Product, ProductVariant } from "@/lib/data/types";
@@ -66,13 +67,13 @@ export async function saveProductAction(input: Product, opts: { hidden?: boolean
     return { ok: false, error: "The LA Luxury Gold watermark couldn\u2019t be added to one of the images, so nothing was published. Please try again.", fields: { images: "Watermarking failed." } };
   }
 
-  const existing = await getProductRow(id);
+  const [existing, collectionList] = await Promise.all([getProductRow(id), readCollections()]);
   const product: Product = {
     id,
     slug,
     name,
     category: input.category,
-    collections: (input.collections ?? []).filter((c) => collections.some((x) => x.slug === c)),
+    collections: (input.collections ?? []).filter((c) => collectionList.some((x) => x.slug === c)),
     purity,
     // how many are left: only with "Only … left", a whole number from 1 to 5
     ...(input.availability === "low_stock" && Number.isInteger(Number(input.stockLeft)) && Number(input.stockLeft) >= 1 && Number(input.stockLeft) <= 5 ? { stockLeft: Number(input.stockLeft) } : {}),

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { BarChart3, ExternalLink, Gem, Inbox, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Quote, Settings, ShoppingBag, Users, X, Tags } from "lucide-react";
+import { BarChart3, ExternalLink, Gem, Inbox, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Quote, Settings, ShoppingBag, Users, X, Tags, Layers } from "lucide-react";
 import { Monogram } from "@/components/brand/Logo";
 import { useLive, NotificationToggle } from "./LiveProvider";
 import { logout } from "@/app/admin/actions";
@@ -16,6 +16,7 @@ const nav = [
   { href: "/admin/customers", label: "Buyers", icon: Users },
   { href: "/admin/products", label: "Products", icon: Gem },
   { href: "/admin/categories", label: "Categories", icon: Tags },
+  { href: "/admin/collections", label: "Collections", icon: Layers },
   { href: "/admin/messages", label: "Messages", icon: Inbox, badge: "unread" as const },
   { href: "/admin/subscribers", label: "Subscribers", icon: Mail },
   { href: "/admin/private", label: "Private Access", icon: KeyRound },

@@ -18,13 +18,13 @@ function pickGifts(products: Product[]) {
 }
 
 /** Gifting, told almost entirely in photographs. `products` must be the public catalogue; `content` is set in Admin → Store settings. */
-export function GiftEdit({ products, content: c }: { products: Product[]; content: GiftEditContent }) {
+export function GiftEdit({ products, content: c, giftsHref }: { products: Product[]; content: GiftEditContent; giftsHref: string }) {
   const heading = [c.eyebrow, c.title, c.script].filter(Boolean).join(" ");
   const gifts = pickGifts(products);
   return (
     <section className="overflow-hidden bg-sage-mist py-20 md:py-32" aria-labelledby="gift-edit">
       <div className="container-luxe grid gap-4 md:grid-cols-12 md:gap-6">
-        <Link href="/collections/gifting" className="group relative block overflow-hidden bg-sand md:col-span-7 md:row-span-2">
+        <Link href={giftsHref} className="group relative block overflow-hidden bg-sand md:col-span-7 md:row-span-2">
           <ImageReveal className="relative aspect-[4/5] md:h-full md:min-h-[640px] md:aspect-auto">
             <MediaImage
               mediaKey={c.image}

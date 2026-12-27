@@ -7,7 +7,7 @@ import { SlidersHorizontal, X, Search } from "lucide-react";
 import { queryProducts, sizeOptions, sortOptions, type SortKey } from "@/lib/data/catalogue";
 import { useCatalogue } from "@/lib/state/catalogue";
 import { useCurrency } from "@/lib/state/currency";
-import { collections, purities } from "@/lib/data/categories";
+import { purities } from "@/lib/data/categories";
 import type { Category, CategorySlug, Purity } from "@/lib/data/types";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useEscape, useScrollLock } from "@/lib/hooks/ui";
@@ -44,7 +44,7 @@ export function ShopView({ preset = {} }: { preset?: ShopPreset }) {
   const router = useRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
-  const { products, categories } = useCatalogue();
+  const { products, categories, collections } = useCatalogue();
   const { format } = useCurrency();
   const [drawer, setDrawer] = useState(false);
   useScrollLock(drawer);
@@ -319,6 +319,7 @@ function Filters({
   onUpdate: (patch: Record<string, string | null>) => void;
   countFor: (patch: Partial<FilterState>) => number;
 }) {
+  const { collections } = useCatalogue();
   const { format, currency, rates } = useCurrency();
   const rate = rates[currency] ?? 1;
   // Price inputs are typed in the shopper's currency; the filter itself works in USD.
@@ -434,7 +435,7 @@ function Filters({
         </form>
       </Group>
 
-      {!preset.collection && (
+      {!preset.collection && collections.length > 0 && (
         <Group title="Collection">
           {collections.map((c) => (
             <Check key={c.slug} label={c.name} checked={state.collections.includes(c.slug)} onChange={() => onToggle("collection", state.collections, c.slug)} count={countFor({ collections: [c.slug] })} />

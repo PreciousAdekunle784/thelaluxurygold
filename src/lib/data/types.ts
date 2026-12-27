@@ -67,9 +67,11 @@ export interface Category {
   media?: string;
 }
 
+/** A curated collection (e.g. The Gift Edit): a hand-picked group of pieces across categories (Admin → Collections). */
 export interface Collection {
   slug: string;
   name: string;
   intro: string;
-  media: string;
+  /** Cover photo (media key). Collections added in the admin may have none: the first piece's photo is used. */
+  media?: string;
 }
