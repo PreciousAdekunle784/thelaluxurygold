@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Plus, Upload } from "lucide-react";
+import { Plus, Upload, Sparkles } from "lucide-react";
 import { Card, Empty, PageHeader, Pager, Table, Tabs, adminBtnOutline, adminBtnPrimary } from "@/components/admin/ui";
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
 import { ProductBulkSelect, SelectPageCheckbox, SelectProductCheckbox } from "@/components/admin/ProductBulkSelect";
@@ -53,7 +53,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
       <PageHeader
         title="Products"
         subtitle="Changes are published to the store immediately."
-        actions={<div className="flex flex-wrap gap-2"><Link href="/admin/products/bulk" className={adminBtnOutline}><Upload size={14} /> Bulk upload</Link><Link href="/admin/products/new" className={adminBtnPrimary}><Plus size={14} /> New product</Link></div>}
+        actions={<div className="flex flex-wrap gap-2"><Link href="/admin/products/on-model" className={adminBtnOutline}><Sparkles size={14} /> On-model photos</Link><Link href="/admin/products/bulk" className={adminBtnOutline}><Upload size={14} /> Bulk upload</Link><Link href="/admin/products/new" className={adminBtnPrimary}><Plus size={14} /> New product</Link></div>}
       />
       <Tabs
         active={view}

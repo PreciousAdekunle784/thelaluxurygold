@@ -423,6 +423,10 @@ export function BulkUpload({ categories, aiAvailable }: { categories: Category[]
                   <Link href={hidden ? "/admin/products?view=archived" : "/admin/products"} className="font-semibold text-ink underline underline-offset-4">
                     {hidden ? "Review and publish them" : "See them in Products"}
                   </Link>
+                  {" · "}
+                  <Link href="/admin/products/on-model" className="font-semibold text-ink underline underline-offset-4">
+                    Create their on-model photos
+                  </Link>
                 </>
               )}
             </p>

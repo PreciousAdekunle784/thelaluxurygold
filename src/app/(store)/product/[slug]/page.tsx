@@ -56,7 +56,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
 
       <section className="container-luxe mt-6 grid gap-10 md:mt-10 md:grid-cols-[1.15fr_1fr] md:gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16 xl:gap-24">
         <div>
-          <ProductGallery images={product.images} name={product.name} />
+          <ProductGallery images={product.onModel ? [...product.images, { media: product.onModel, alt: `${product.name} worn by a model` }] : product.images} name={product.name} />
           {product.illustrativeImages && (
             <p className="mt-4 text-[0.78rem] leading-relaxed text-stone">
               Images are studio renderings of this design. Ask us on{" "}

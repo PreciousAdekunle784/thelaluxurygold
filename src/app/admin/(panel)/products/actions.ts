@@ -4,14 +4,13 @@ import { updateTag, revalidateTag } from "next/cache";
 import { imageForAnalysis, processUpload, sniffImageType, UnreadableImageError, WatermarkError } from "@/lib/server/images";
 import { KIND_CATEGORY, KIND_LABEL, PIECE_KINDS, suggestProductName, type PieceKind } from "@/lib/server/ai-naming";
 import { listProductRows } from "@/lib/repo/products";
-import { headers } from "next/headers";
-import { media } from "@/lib/data/media";
 import { ensureWatermarked, uploadIds } from "@/lib/server/media-watermark";
 import { WATERMARK_REVISION } from "@/lib/watermark/revision";
 import { requireAdmin } from "@/lib/auth/admin";
 import { CATALOGUE_TAG } from "@/lib/data/store-catalogue";
 import { deleteProduct, deleteProducts, getProductRow, saveProduct, setArchived, setArchivedMany, slugTaken } from "@/lib/repo/products";
-import { getMedia, getMediaOriginal, saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
+import { saveMedia, saveUploadChunk, takeUploadChunks } from "@/lib/repo/misc";
+import { photoFor } from "@/lib/server/product-photo";
 import { builtInMediaKeys } from "@/lib/data/media";
 import { purities } from "@/lib/data/categories";
 import { readCollections } from "@/lib/repo/collections";
@@ -94,6 +93,8 @@ export async function saveProductAction(input: Product, opts: { hidden?: boolean
     isNew: !!input.isNew,
     illustrativeImages: !!input.illustrativeImages,
     private: !!input.private,
+    // the on-model photo is only changed by its own actions (create, create again, remove)
+    ...(existing?.product.onModel ? { onModel: existing.product.onModel } : {}),
   };
   if (!product.variants?.length) delete product.variants;
   await saveProduct(product);
@@ -219,25 +220,6 @@ export async function uploadImageChunkAction(form: FormData): Promise<UploadResu
 export type NameSuggestionResult =
   | { ok: true; name: string; kind: PieceKind; kindLabel: string; category: Product["category"] | null; features: string }
   | { ok: false; error: string; unavailable?: boolean };
-
-/** The photo to analyse: an upload's ORIGINAL (no watermark), or a built-in product photo. */
-async function photoFor(key: string): Promise<Buffer | null> {
-  const upload = /^uploads\/(m[a-f0-9]{16})$/.exec(key);
-  if (upload) {
-    const original = await getMediaOriginal(upload[1]);
-    if (original) return original.bytes;
-    const served = await getMedia(upload[1]); // uploads from before originals were kept
-    return served?.bytes ?? null;
-  }
-  if (!builtInMediaKeys.includes(key)) return null;
-  // Built-in photos are static files served by the site itself.
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return null;
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  const res = await fetch(`${proto}://${host}${media(key).src}`, { cache: "no-store" }).catch(() => null);
-  return res?.ok ? Buffer.from(await res.arrayBuffer()) : null;
-}
 
 /**
  * Suggest a product name from the product's main photo. Only a suggestion: nothing is saved here, and the

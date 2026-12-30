@@ -22,6 +22,8 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
   // The hover photo is only fetched once someone actually hovers (desktop) — saves half the image bytes.
   const [hoverReady, setHoverReady] = useState(false);
   const variant = product.variants?.[0];
+  // on hover: the piece worn by a model (AI on-model photo), else the second photo
+  const hover = product.onModel ?? product.images[1]?.media;
   const unavailable = !canOrder(product);
   const soldOut = product.availability === "sold_out";
   const href = productHref(product);
@@ -47,9 +49,9 @@ export function ProductCard({ product, priority, sizes }: { product: Product; pr
           sizes={sizes ?? "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}
           className="object-cover transition-[transform,opacity] duration-[1400ms] ease-[var(--ease-luxe)] group-hover/card:scale-[1.035]"
         />
-        {product.images[1] && hoverReady && (
+        {hover && hoverReady && (
           <MediaImage
-            mediaKey={product.images[1].media}
+            mediaKey={hover}
             alt=""
             aria-hidden
             sizes={sizes ?? "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}

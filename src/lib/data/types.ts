@@ -54,6 +54,8 @@ export interface Product {
   isNew?: boolean;
   /** True while the images are studio renders rather than photographs of the piece itself. */
   illustrativeImages?: boolean;
+  /** AI picture of the piece worn by a model (media key): shown on hover in the shop and in the product gallery. */
+  onModel?: string;
   /** Private Collection only: never listed in the public store; visible to invited customers. */
   private?: boolean;
 }

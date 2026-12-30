@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ImagePlus, Images, Loader2, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import type { Product, ProductVariant } from "@/lib/data/types";
 import { purities } from "@/lib/data/categories";
+import { isWearable } from "@/lib/data/on-model";
+import { OnModelPhoto } from "./OnModelPhoto";
 import type { Category, Collection } from "@/lib/data/types";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { deleteProductAction, saveProductAction, setArchivedAction, suggestNameAction } from "@/app/admin/(panel)/products/actions";
@@ -65,7 +67,7 @@ function Section({ title, children, desc }: { title: string; desc?: string; chil
   );
 }
 
-export function ProductForm({ initial, archived = false, library, categories, collections }: { initial: Product; archived?: boolean; library: string[]; categories: Category[]; collections: Collection[] }) {
+export function ProductForm({ initial, archived = false, library, categories, collections, onModelReady = false, autoOnModel = false }: { initial: Product; archived?: boolean; library: string[]; categories: Category[]; collections: Collection[]; onModelReady?: boolean; autoOnModel?: boolean }) {
   const router = useRouter();
   const isNew = !initial.id;
   // a new product starts in the first category (the default may have been removed in Admin → Categories)
@@ -263,7 +265,7 @@ export function ProductForm({ initial, archived = false, library, categories, co
             </Field>
           </Section>
 
-          <Section title="Images" desc="The first image is the main one; the second appears when shoppers hover over the product. Portrait (4:5) photos look best. Any picture format works (JPG, PNG, HEIC from iPhone, WebP, AVIF, GIF, TIFF, BMP, SVG); large photos are resized automatically.">
+          <Section title="Images" desc="The first image is the main one; the second appears when shoppers hover over the product (unless it has an on-model photo). Portrait (4:5) photos look best. Any picture format works (JPG, PNG, HEIC from iPhone, WebP, AVIF, GIF, TIFF, BMP, SVG); large photos are resized automatically.">
             {errors.images && <p className="text-xs text-burgundy">{errors.images}</p>}
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {p.images.map((img, i) => (
@@ -294,6 +296,17 @@ export function ProductForm({ initial, archived = false, library, categories, co
                 </button>
               </li>
             </ul>
+          </Section>
+
+          <Section title="On-model photo (AI)" desc="A picture of the piece worn by a model, created by Gemini AI from the main photo. Shoppers see it when they hover over the piece in the shop, and as the last photo on its page.">
+            <OnModelPhoto
+              productId={isNew ? null : initial.id}
+              initial={initial.onModel}
+              ready={onModelReady}
+              wearable={isWearable({ name: p.name, category: p.category, categoryName: categories.find((c) => c.slug === p.category)?.name ?? p.category })}
+              hasPhoto={initial.images.length > 0}
+              auto={autoOnModel}
+            />
           </Section>
 
           <Section title="Options" desc="e.g. ring sizes or chain lengths the customer must choose from.">

@@ -8,6 +8,10 @@
 //   GET  /__requests                                                      what the site sent (images summarised)
 //   GET  /__last-image                                                    the last image, as sent (JPEG)
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+// the "picture" the image model answers with (on-model photos)
+const ON_MODEL = fs.readFileSync(path.join(__dirname, '..', 'public', 'images', 'laluxurygold', 'campaign', 'campaign-editorial.webp'));
 const PORT = Number(process.env.MOCK_ANTHROPIC_PORT || 4020);
 const POOL = ['Rosée Pendant', 'Ondine Drop Pendant', 'Liora Pendant', 'Calla Pendant', 'Sablé Pendant', 'Vespera Pendant', 'Marée Pendant', 'Nerina Pendant'];
 
@@ -67,6 +71,15 @@ http
         const text = parts.filter((p) => typeof p.text === 'string').map((p) => p.text).join('\n');
         if (img) lastImage = Buffer.from(img.inlineData.data, 'base64');
         const gc = body.generationConfig || {};
+        // ------------------------------------------------ picture model (on-model photos)
+        if ((gc.responseModalities || []).includes('IMAGE')) {
+          requests.push({ provider: 'gemini-image', model: gem[1], modalities: gc.responseModalities, aspectRatio: gc.imageConfig?.aspectRatio, image: img ? { media_type: img.inlineData.mimeType, bytes: Buffer.from(img.inlineData.data, 'base64').length } : null, text });
+          if (mode === 'image-billing') return send(res, 429, { error: { code: 429, message: `You exceeded your current quota. Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: ${gem[1]}`, status: 'RESOURCE_EXHAUSTED' } });
+          if (mode === 'image-busy') return send(res, 503, { error: { code: 503, message: 'This model is currently experiencing high demand.', status: 'UNAVAILABLE' } });
+          if (mode === 'image-declined') return send(res, 200, { candidates: [{ content: { role: 'model', parts: [] }, finishReason: 'IMAGE_SAFETY', index: 0 }], modelVersion: gem[1] });
+          if (gem[1] !== 'gemini-3.1-flash-image') return send(res, 404, { error: { code: 404, message: `models/${gem[1]} is not found for API version v1beta, or is not supported for generateContent.`, status: 'NOT_FOUND' } });
+          return send(res, 200, { candidates: [{ content: { role: 'model', parts: [{ inlineData: { mimeType: 'image/webp', data: ON_MODEL.toString('base64') } }] }, finishReason: 'STOP', index: 0 }], modelVersion: gem[1] });
+        }
         requests.push({
           provider: 'gemini',
           model: gem[1],
